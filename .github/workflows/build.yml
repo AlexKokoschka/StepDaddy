@@ -171,6 +171,31 @@ jobs:
           path: out/
 
   # =========================================================================
+  # The browser playground (stepmother-sequencer.com/try): the same firmware
+  # sources compiled to WebAssembly with the hardware simulated, then a smoke
+  # test (StepBro notes on a host clock, the switch to Yummy, Yummy audio).
+  playground:
+    name: Web playground
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+      - name: WebAssembly toolchain
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q clang-18 lld-18 wasi-libc libc++-18-dev-wasm32 libc++abi-18-dev-wasm32 libclang-rt-18-dev-wasm32
+          sudo ln -sf /usr/bin/clang-18 /usr/local/bin/clang
+          sudo ln -sf /usr/bin/clang++-18 /usr/local/bin/clang++
+          sudo ln -sf /usr/bin/wasm-ld-18 /usr/local/bin/wasm-ld
+      - name: Build
+        run: sh web/playground/build.sh
+      - name: Smoke test
+        run: node web/playground/test.mjs
+      - uses: actions/upload-artifact@v5
+        with:
+          name: playground
+          path: web/playground/site/
+
+  # =========================================================================
   # StepDaddy against simulated drives and a simulated Teensy loader, with
   # the images just built.
   stepdaddy-tests:
@@ -383,7 +408,7 @@ jobs:
   # as a single orphan commit each time (latest build only). Main only.
   publish:
     name: Publish binaries to the builds branch
-    needs: [version, mother, mother2, updater]
+    needs: [version, mother, mother2, updater, playground]
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     permissions:
@@ -407,6 +432,7 @@ jobs:
           cp "incoming/mother/StepMother_firmware_v${V}.hex" "$STAGE/firmware/"
           cp "incoming/mother2/StepMother2_firmware_v${V}.uf2" "$STAGE/firmware/"
           cp "incoming/mother2/StepSister_firmware_v${V}.uf2" "$STAGE/firmware/"
+          mkdir -p "$STAGE/playground" && cp -r incoming/playground/. "$STAGE/playground/"
           cp incoming/StepDaddy-macOS/StepDaddy.dmg "$STAGE/updater/StepDaddy-macOS-v${V}.dmg"
           cp incoming/StepDaddy-Windows/StepDaddy.exe "$STAGE/updater/StepDaddy-Windows-v${V}.exe"
           {

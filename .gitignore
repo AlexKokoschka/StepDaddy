@@ -24,3 +24,5 @@ firmware/*/voice/midi_lead_ubsan
 firmware/*/voice/od_chord_ubsan
 firmware/*/verify.log
 firmware/*/verify_sister.log
+web/playground/build/
+web/playground/site/stepmother.wasm

@@ -1,0 +1,691 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Try the Step Mother in your browser</title>
+<meta name="description" content="Play the Step Mother and Step Sister in your browser: the real StepBro drum sequencer and Yummy Gummy acid synth firmware, with sound, lights and a guide to every key.">
+<link rel="canonical" href="https://stepmother-sequencer.com/try/">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://stepmother-sequencer.com/try/">
+<meta property="og:title" content="Try the Step Mother in your browser">
+<meta property="og:description" content="Play the Step Mother and Step Sister in your browser: the real StepBro drum sequencer and Yummy Gummy acid synth firmware, with sound, lights and a guide to every key.">
+<meta property="og:image" content="https://stepmother-sequencer.com/try/preview.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<style>body{margin:0}.site-head{max-width:1180px;margin:0 auto;padding:20px max(16px,env(safe-area-inset-right,0px)) 0 max(16px,env(safe-area-inset-left,0px));display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px;font-family:Inter,system-ui,sans-serif}
+.site-head .logo{font-family:"Space Grotesk",sans-serif;font-weight:700;font-size:22px;color:#141311;text-decoration:none}
+.site-head nav{display:flex;flex-wrap:wrap;gap:22px;align-items:center;font-size:15px}
+.site-head nav a{color:#4A4640;text-decoration:none}.site-head nav a[aria-current]{color:#141311;font-weight:600}
+.site-head nav a.buy{background:#D6246E;color:#fff;font-weight:600;padding:11px 20px;border-radius:8px}
+.site-foot{max-width:1180px;margin:0 auto;padding:8px max(16px,env(safe-area-inset-right,0px)) 48px max(16px,env(safe-area-inset-left,0px));display:flex;flex-wrap:wrap;gap:12px 24px;justify-content:space-between;color:#6B665E;font:15px/1.5 Inter,system-ui,sans-serif}
+.site-foot a{color:#4A4640}</style>
+</head>
+<body>
+<header class="site-head">
+<a class="logo" href="../">Step Mother</a>
+<nav aria-label="Main">
+<a href="../#features">Features</a>
+<a href="../#stepsister">Step Sister</a>
+<a href="../#boards">Models</a>
+<a href="./" aria-current="page">Try it</a>
+<a href="../#downloads">Downloads</a>
+<a class="buy" href="https://ko-fi.com/s/26a5e9789a">Buy</a>
+</nav>
+</header>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+/* Layout: the device photo is the instrument; controls above it, a short guide beside it. */
+:root {
+  --bg: #FBFAF6; --card: #FFFFFF; --ink: #141311; --ink-2: #4A4640; --ink-3: #6B665E;
+  --line: #E6E1D8; --pink-line: #F4BCD3; --accent: #D6246E; --accent-ink: #FFFFFF; --cyan: #8FD8EA;
+  --led: 255, 46, 46;
+  --display: "Space Grotesk", "Helvetica Neue", Arial, sans-serif;
+  --body: Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+  color-scheme: light;
+}
+body { background: var(--bg); color: var(--ink); font-family: var(--body); font-size: 16px; line-height: 1.5; }
+.wrap { max-width: 1180px; margin: 0 auto; padding-block: 28px 56px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: flex; flex-direction: column; gap: 20px; }
+h1 { font-family: var(--display); font-size: clamp(30px, 4.2vw, 44px); line-height: 1.05; margin: 0; text-wrap: balance; }
+.lede { margin: 0; color: var(--ink-2); max-width: 62ch; }
+.bar { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+.seg { display: inline-flex; background: var(--card); border: 1.5px solid var(--pink-line); border-radius: 12px; padding: 3px; }
+.seg button { font: 600 15px var(--body); color: var(--ink-2); background: none; border: 0; border-radius: 9px; padding: 9px 14px; cursor: pointer; min-height: 40px; }
+.seg button[aria-pressed="true"] { background: var(--ink); color: #fff; }
+.btn { font: 600 15px var(--body); border-radius: 12px; padding: 10px 18px; min-height: 44px; cursor: pointer; border: 1.5px solid var(--ink); background: var(--card); color: var(--ink); display: inline-flex; align-items: center; gap: 8px; }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.btn[aria-pressed="true"] { background: var(--ink); color: #fff; }
+.btn:focus-visible, .seg button:focus-visible, .key:focus-visible, .knob:focus-visible { outline: 3px solid var(--cyan); outline-offset: 2px; }
+.tempo { color: var(--ink-3); font-size: 14px; font-variant-numeric: tabular-nums; }
+.main { display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start; }
+.stage { flex: 1 1 560px; min-width: 0; display: flex; flex-direction: column; gap: 12px; }
+.side { flex: 1 1 300px; min-width: 0; max-width: 420px; display: flex; flex-direction: column; gap: 16px; }
+.wide { width: 100%; box-sizing: border-box; }
+.cols { display: flex; flex-wrap: wrap; gap: 12px 40px; }
+.col { flex: 1 1 320px; min-width: 0; display: flex; flex-direction: column; gap: 10px; }
+.guide { background: var(--card); border: 1.5px solid var(--pink-line); border-radius: 16px; padding: 20px; display: flex; flex-direction: column; gap: 14px; }
+.panel { position: relative; margin: 0 auto; width: 100%; background: #FFFFFF; user-select: none; -webkit-user-select: none; touch-action: none; border-radius: 18px; overflow: hidden; }
+.panel.mother { max-width: 760px; } .panel.sister { max-width: 520px; }
+.panel img { display: block; width: 100%; height: auto; pointer-events: none; }
+.key { position: absolute; transform: translate(-50%, -50%); border: 0; padding: 0; margin: 0; background: transparent; cursor: pointer; border-radius: 10%; -webkit-tap-highlight-color: transparent; }
+.key .glow { position: absolute; inset: -6%; border-radius: 14%; pointer-events: none; opacity: 0; mix-blend-mode: screen;
+  background: radial-gradient(circle at 50% 50%, rgba(var(--led), .95) 0%, rgba(var(--led), .55) 32%, rgba(var(--led), .12) 62%, rgba(var(--led), 0) 74%); }
+.key .press { position: absolute; inset: 0; border-radius: 12%; background: rgba(0,0,0,0); transition: background 60ms; pointer-events: none; }
+.key.down .press { background: rgba(20, 10, 30, .28); box-shadow: inset 0 3px 8px rgba(0,0,0,.45); }
+.key.latched .press { box-shadow: inset 0 0 0 3px var(--cyan); }
+.dot { position: absolute; width: 1.6%; aspect-ratio: 1; transform: translate(-50%, -50%); border-radius: 50%; pointer-events: none; opacity: 0;
+  background: rgb(var(--led)); box-shadow: 0 0 6px 2px rgba(var(--led), .8), 0 0 18px 6px rgba(var(--led), .35); }
+.knob { position: absolute; transform: translate(-50%, -50%); border-radius: 50%; cursor: ns-resize; border: 0; background: transparent; padding: 0; }
+.knob .rot { position: absolute; inset: 0; pointer-events: none; }
+.knob .mark { position: absolute; left: 50%; width: 6%; transform: translateX(-50%); background: #fff; border-radius: 3px; box-shadow: 0 0 3px rgba(0,0,0,.8); }
+.mother .knob .mark { top: 12%; height: 30%; }
+.sister .knob .mark { top: 6%; height: 44%; }
+.tag { position: absolute; transform: translate(-50%, -100%); background: var(--ink); color: #fff; font: 600 13px/1.2 var(--body); padding: 5px 9px; border-radius: 8px; white-space: nowrap; opacity: 0; transition: opacity 120ms; pointer-events: none; z-index: 2; }
+.tag::after { content: ""; position: absolute; left: 50%; bottom: -5px; transform: translateX(-50%); border: 5px solid transparent; border-bottom: 0; border-top-color: var(--ink); }
+.tag.show { opacity: 1; }
+.panel { container-type: inline-size; }
+.plabel { position: absolute; transform: translate(-50%, -50%); pointer-events: none; white-space: nowrap; font: 600 max(8px, 1.45cqw)/1.15 var(--body); letter-spacing: .01em; padding: .25em .5em; border-radius: 6px; z-index: 1; }
+.mother .plabel { background: rgba(20, 19, 17, .72); color: #fff; }
+.sister .plabel { color: #F2EEE6; font-size: max(8px, 2.05cqw); }
+.plabel.sel { background: var(--accent); color: #fff; }
+.panel.nolabels .plabel { display: none; }
+.keys dt { display: flex; align-items: center; gap: 8px; }
+.keys dt svg { width: 22px; height: 22px; flex: none; }
+.plug { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(251, 250, 246, .55); backdrop-filter: blur(1.5px); }
+.plug[hidden] { display: none !important; }
+.status { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: center; min-height: 34px; }
+.chip { font-size: 14px; font-weight: 600; border-radius: 999px; padding: 5px 12px; background: var(--card); border: 1.5px solid var(--line); color: var(--ink-2); }
+.chip.on { border-color: var(--accent); color: var(--accent); }
+.chip.rec { border-color: #E8458B; background: #E8458B; color: #fff; }
+.hover { text-align: center; color: var(--ink-3); font-size: 14px; min-height: 21px; }
+.now { border-color: var(--ink); gap: 10px; }
+.now .eyebrow { margin: 0; font-size: 12px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: var(--accent); }
+.now h2 { font-size: 19px; line-height: 1.25; text-wrap: balance; }
+.now ul { list-style: none; padding: 0; gap: 2px; margin: 0 -10px; }
+.now li { padding: 6px 10px; border-radius: 10px; cursor: default; }
+.now li[data-keys]:hover, .now li.hot { background: #EAF8FD; }
+.k { font-weight: 600; color: var(--ink); white-space: nowrap; }
+.k svg { width: 17px; height: 17px; vertical-align: -3px; margin-right: 3px; }
+.key.hl::after { content: ""; position: absolute; inset: -9%; border: 3px solid #1FA9DC; border-radius: 16%; box-shadow: 0 0 0 3px rgba(255,255,255,.7); pointer-events: none; }
+.guide h2 { font-family: var(--display); font-size: 22px; margin: 0; display: flex; align-items: center; gap: 10px; }
+.guide h2 i { width: 14px; height: 14px; border-radius: 50%; display: inline-block; background: var(--accent); }
+.guide h3 { font-size: 13px; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-3); margin: 6px 0 0; }
+.guide ul { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 7px; color: var(--ink-2); font-size: 15px; }
+.guide b { color: var(--ink); font-weight: 600; }
+.keys { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; font-size: 14px; color: var(--ink-2); margin: 0; }
+.keys dt { font-weight: 600; color: var(--ink); }
+.keys dd { margin: 0; }
+.note { font-size: 13px; color: var(--ink-3); margin: 0; }
+@media (prefers-reduced-motion: reduce) { .key .press { transition: none; } }
+</style>
+
+<div class="wrap">
+  <header style="display:flex;flex-direction:column;gap:8px">
+    <h1>Try the Step Mother</h1>
+    <p class="lede">This is the real firmware, StepBro and Yummy Gummy, running in your browser. Press the keys, turn the knob and press Play to hear what you made.</p>
+  </header>
+
+  <div class="bar">
+    <div class="seg" role="group" aria-label="Model">
+      <button id="m-mother" aria-pressed="true">Step Mother</button>
+      <button id="m-sister" aria-pressed="false">Step Sister</button>
+    </div>
+    <button id="play" class="btn primary" aria-pressed="false"><span id="play-icon" aria-hidden="true">▶</span> <span id="play-label">Play</span></button>
+    <span class="tempo">120 BPM · stands in for your music software's Play button</span>
+    <button id="labels" class="btn" aria-pressed="true" title="Names on the pads where the panel has none: drum sounds, notes and the Function page parameters.">Pad labels</button>
+    <button id="latch" class="btn" aria-pressed="false" title="Tap a key to hold it down, tap again to let go. Handy for key combinations on a phone or with a mouse.">Hold keys</button>
+  </div>
+
+  <div class="main">
+    <section class="stage" aria-label="Device">
+      <div id="panel" class="panel mother">
+        <img id="photo" src="mother.jpg" alt="Step Mother front panel">
+        <div id="overlay"></div>
+        <div id="plug" class="plug"><button id="plug-btn" class="btn primary">Try it out</button></div>
+      </div>
+      <div class="status" aria-live="polite">
+        <span id="c-engine" class="chip on">StepBro</span>
+        <span id="c-mode" class="chip">Note mode</span>
+        <span id="c-rec" class="chip rec" hidden>Recording armed</span>
+        <span id="c-play" class="chip">Stopped</span>
+      </div>
+      <div id="hover" class="hover">Point at a key to see its name.</div>
+    </section>
+
+    <aside class="side">
+      <section class="guide now" id="now" aria-live="polite" aria-label="Right now"></section>
+    </aside>
+  </div>
+  <section class="guide wide" id="guide" aria-label="Guide"></section>
+</div>
+
+<script>
+// "Right now" hints: what the keys do from where you are. Written from the
+// StepBro and Yummy Gummy manuals (firmware 1.3/1.4). {Name} marks a key; the
+// page shows it with its keycap symbol and outlines it on the device on hover.
+// Lookup order: held keys (exact combination), a held pad, recording, chain
+// entry, then the current mode or page.
+window.HINTS = {
+  // ---------------- StepBro ----------------
+  'bro:mode:note': { title: 'Note mode: the pads are sounds', items: [
+    'Tap a pad to hear a sound and select it. Pad 1 is the kick, 3 the snare, 7 the closed hat.',
+    'Turn the knob: the selected sound\'s velocity. Its programmed hits follow in proportion.',
+    'Tap {Pattern} to edit the steps of the selected sound.',
+    'Double-tap {Note} to arm recording, then play the pads while it plays.',
+    'Hold {Shift} and hold a pad: a sixteenth-note roll.',
+    'Tap {Bank} for sounds 17–32.',
+    'Hold {Shift}, {Bank} and {Play} together to switch to Yummy Gummy.',
+  ]},
+  'bro:mode:pattern': { title: 'Pattern mode: the pads are the 16 steps of $sound', items: [
+    'Tap a pad to add or remove a hit.',
+    'Hold a step and turn the knob: that step\'s velocity. Hold several steps to set them together.',
+    'Turn the knob on its own: density. Turning left drops the weakest hits first; nothing is erased.',
+    'Hold {Shift} and press a step to repeat it. Hold one step and press another to loop the range.',
+    'Double-tap {Pattern} to chain patterns.',
+    'Tap {Bank} for steps 17–32. Hits there make it a two-bar pattern.',
+    'Tap {Note} to pick another sound.',
+  ]},
+  'bro:rec': { title: 'Recording armed', items: [
+    'Press Play above, then play the pads: each hit lands on the nearest step.',
+    'Hold {Shift} and a pad to record a roll.',
+    'A playhead runs across the dark pads, brighter on pad 1 at the start of each bar.',
+    'Tap {Note} once to stop recording.',
+  ]},
+  'bro:chain': { title: 'Chain entry: the pads are pattern slots', items: [
+    'Tap slots in the order they should play. Repeats count: 1, 1, 2 makes three entries.',
+    'Tap {Pattern} or {Note} to finish.',
+    'Finish without tapping a slot to end an existing chain.',
+  ]},
+  'bro:pad:note': { title: 'Holding a sound pad', items: [
+    'Turn the knob: this sound\'s velocity for playing and recording live. Press the pad again to hear it.',
+    'Add {Shift} first, then the pad, for a roll.',
+  ]},
+  'bro:pad:pattern': { title: 'Holding a step', items: [
+    'Turn the knob: this step\'s velocity, 1–127. An empty step is created at that velocity.',
+    'Hold more steps to set them together.',
+    'Let go without turning to add or remove the hit.',
+  ]},
+  'bro:Note': { title: 'Holding Note', items: [
+    'The pads show which sounds have hits in this pattern.',
+    'Add {Shift} and hold a pad: record a roll without arming.',
+    'Tap {Note} twice quickly to arm recording.',
+  ]},
+  'bro:Pattern': { title: 'Holding Pattern: the pads are the 16 pattern slots', items: [
+    'Tap a pad to select that slot. Dark slots are empty, dim ones have hits.',
+    'Add {Shift}, then tap a source and a destination slot: copy a pattern.',
+    'Add {Clear}, then tap a slot: erase that whole pattern. There is no undo.',
+    'Double-tap {Pattern} instead to chain patterns.',
+  ]},
+  'bro:Shift': { title: 'Holding Shift', items: [
+    'Turn the knob: swing, from 50% (straight) to 75%.',
+    'Note mode: hold a pad for a roll. Turn the knob while it rolls to make it softer or harder.',
+    'Pattern mode: press a step to repeat it, or two steps to loop the range.',
+    'Add {Mute}, then pad 1, 2 or 3: mute StepBro, Yummy\'s MIDI or Yummy\'s audio.',
+    'Tap {Clear}: erase every hit in the active pattern.',
+    'Add {Play}, then a pad: StepBro\'s MIDI channel.',
+    'Add {Bank} and {Play}: switch to Yummy Gummy.',
+  ]},
+  'bro:Mute': { title: 'Holding Mute', items: [
+    'Tap a sound pad to mute or unmute it in this pattern. Muted sounds flash.',
+    'Turn the knob: note length, 5% to 100% of a step.',
+    'Hold {Clear} and tap {Mute} to unmute every sound in this pattern.',
+  ]},
+  'bro:Bank': { title: 'Bank: the other half of the grid', items: [
+    'Tap it: sounds 17–32 in Note mode, steps 17–32 in Pattern mode.',
+    'Hold it with {Shift} and {Play} to switch to Yummy Gummy.',
+  ]},
+  'bro:Clear': { title: 'Holding Clear', items: [
+    'Note mode: tap a sound pad to erase all of that sound\'s steps.',
+    'Tap {Mute}: unmute every sound in this pattern.',
+    'A plain tap of {Clear} erases nothing.',
+  ]},
+  'bro:Play': { title: 'Play', items: [
+    'While it plays, tap {Play} to stop StepBro. Tap again and it comes back in on the next beat.',
+    'With the music stopped, hold {Play} and turn the knob: MIDI lead, 0–16 ms.',
+  ]},
+  'bro:Bank+Shift': { title: 'Shift + Bank', items: ['Now press {Play} to switch to Yummy Gummy.'] },
+  'bro:Play+Shift': { title: 'Shift + Play', items: ['Tap a pad to set StepBro\'s MIDI channel, 1–16. The bright pad is the current one.'] },
+  'bro:Bank+Play+Shift': { title: 'Switching to Yummy Gummy', items: ['Let go of all three keys. Both engines keep playing.'] },
+  'bro:Mute+Shift': { title: 'Shift + Mute', items: ['Pad 1 mutes StepBro, pad 2 Yummy\'s MIDI notes, pad 3 Yummy\'s audio. Tap again to unmute.'] },
+  'bro:Clear+Shift': { title: 'Shift + Clear', items: ['Every hit in the active pattern is erased. There is no undo.'] },
+  'bro:Note+Shift': { title: 'Note + Shift', items: ['Hold a sound pad: its roll is recorded while the pattern plays.'] },
+  'bro:Pattern+Shift': { title: 'Pattern + Shift', items: [
+    'Tap the source slot, then the destination slot, to copy a pattern.',
+    'Pattern mode: tap {Bank} to copy the visible 16 steps to the other half.',
+  ]},
+  'bro:Clear+Pattern': { title: 'Pattern + Clear', items: [
+    'Tap a slot to erase that whole pattern. There is no undo.',
+    'Pattern mode: add {Bank} instead to clear the visible 16 steps.',
+  ]},
+  'bro:Bank+Pattern': { title: 'Pattern + Bank', items: ['Tap {Clear} to clear the visible 16 steps of every sound.'] },
+  'bro:Clear+Mute': { title: 'Clear + Mute', items: ['Every sound in this pattern is unmuted.'] },
+
+  // ---------------- Yummy Gummy ----------------
+  'yummy:mode:note': { title: 'Note page: play notes', items: [
+    'Pads 1–13 play C up to C. Notes in the scale glow; others play the nearest scale note.',
+    'Pads 15 and 16: octave down and up, from C1 to C4.',
+    'Hold pad 14 and tap pads 1–6 for a scale: chromatic, minor, major, minor pentatonic, Phrygian, blues.',
+    'Turn the knob: filter cutoff.',
+    'Double-tap {Note} to arm recording.',
+    'Tap {Pattern} to place the selected note on steps.',
+  ]},
+  'yummy:mode:pattern': { title: 'Pattern page: the pads are steps', items: [
+    'Tap an empty step to place the selected note; tap a note to remove it.',
+    'Hold {Accent} and tap steps for accents, hold {Glide} for slides, hold both and tap an empty step for a tie.',
+    'With the music stopped, hold a note step and turn the knob to change its pitch.',
+    'Turn the knob: filter cutoff.',
+    'Hold {Pattern} and tap a pad to select another pattern. Double-tap {Pattern} to chain them.',
+  ]},
+  'yummy:mode:function': { title: 'Function page: $fn selected', items: [
+    'Pads 1–8: Cutoff, Resonance, Env Mod, Decay, Accent, Delay Amount, Delay Time, Distortion. Tap one, then turn the knob.',
+    'Pad 9: Random. Turn the knob for density, tap again for a new pattern.',
+    'Pads 10–12: Tune, Swing, Length.',
+    'Pad 16: mono or poly. In poly, press up to four note pads together for a chord.',
+    'Double-tap one of pads 1–8 to record knob movements for it.',
+    'Tap {Function} again to go back.',
+  ]},
+  'yummy:rec': { title: 'Recording armed', items: [
+    'Press Play above, then play the note pads: notes land on the nearest step.',
+    'Hold a note past the middle of the next step to record a tie.',
+    'Tap {Note} to stop recording.',
+  ]},
+  'yummy:chain': { title: 'Chain entry: the pads are pattern slots', items: [
+    'Tap slots in the order they should play. Repeats count.',
+    'Tap {Pattern}, {Note} or {Function} to finish.',
+  ]},
+  'yummy:pad:scale': { title: 'Holding Scale (pad 14)', items: [
+    'Tap pad 1 chromatic, 2 minor, 3 major, 4 minor pentatonic, 5 Phrygian, 6 blues.',
+    'Turn the knob: the root, from C at the left to B at the right.',
+  ]},
+  'yummy:pad:pattern': { title: 'Holding a step', items: [
+    'With the music stopped: hear the step, and turn the knob to move its pitch through the scale.',
+    'Let go without turning to add or remove the note.',
+  ]},
+  'yummy:pad:function': { title: 'Holding a Function pad', items: [
+    'Pad 8 (Distortion): turn the knob for Drive; tap pad 1 or 2 for the distortion type.',
+    'Let go and turn the knob to set the selected parameter.',
+  ]},
+  'yummy:Note': { title: 'Note', items: ['Tap: the Note page. Tap twice quickly to arm recording.'] },
+  'yummy:Pattern': { title: 'Holding Pattern: the pads are the 16 pattern slots', items: [
+    'Tap a pad to select that pattern.',
+    'Turn the knob: transpose this pattern, −12 to +12 semitones.',
+    'Add {Glide}, then tap a source and a destination slot: copy a pattern.',
+    'Add {Function}, then tap a slot: erase that pattern. There is no undo.',
+  ]},
+  'yummy:Glide': { title: 'Holding Glide', items: [
+    'Pattern page: tap active steps to add or remove a slide to the next note.',
+    'Add {Accent} for ties.',
+    'Add {Wave} and {Play}: switch back to StepBro.',
+  ]},
+  'yummy:Accent': { title: 'Holding Accent', items: [
+    'Pattern page: tap note steps to add or remove an accent.',
+    'Add {Glide} for ties.',
+  ]},
+  'yummy:Accent+Glide': { title: 'Glide + Accent: ties', items: [
+    'Tap an empty step to extend the note before it with a tie.',
+    'Tap a tie to remove it.',
+  ]},
+  'yummy:Wave': { title: 'Wave', items: [
+    'Tap: switch between sawtooth and square.',
+    'Hold and turn the knob: Yummy\'s volume.',
+  ]},
+  'yummy:Function': { title: 'Function', items: [
+    'Tap: open or close the Function page with the sound settings.',
+    'On the Function page, hold {Function} and tap one of pads 1–8 to clear that knob recording.',
+  ]},
+  'yummy:Play': { title: 'Play', items: ['Tap: mute or unmute Yummy. The change lands on the beat.'] },
+  'yummy:Glide+Wave': { title: 'Glide + Wave', items: ['Now press {Play} to switch back to StepBro.'] },
+  'yummy:Glide+Play+Wave': { title: 'Switching to StepBro', items: ['Let go of all three keys. Both engines keep playing.'] },
+  'yummy:Glide+Pattern': { title: 'Pattern + Glide', items: ['Tap the source slot, then the destination slot, to copy a pattern with its knob recordings.'] },
+  'yummy:Function+Pattern': { title: 'Pattern + Function', items: ['Tap a slot to erase that pattern. There is no undo.'] },
+};
+window.FN_NAMES = ['Cutoff','Resonance','Env Mod','Decay','Accent','Delay Amount','Delay Time','Distortion','Random','Tune','Swing','Length','MIDI channel','MIDI out','MIDI lead','Mono/Poly'];
+
+const MAP = {"mother":{"w":1600,"h":1150,"ks":172.3,"knob":[1014,356],"led":"cap","ledDy":0,"keys":{"0":[279.9,274.5],"1":[464.6,274.0],"2":[649.1,273.4],"3":[827.8,272.9],"5":[281.7,440.8],"6":[465.8,440.2],"7":[646.0,439.5],"8":[827.9,438.9],"10":[283.5,611.3],"11":[467.1,610.5],"12":[646.7,609.8],"13":[828.0,609.0],"15":[285.4,784.1],"16":[468.3,783.3],"17":[647.4,782.4],"18":[828.0,781.5],"20":[287.2,954.1],"21":[469.6,953.1],"22":[648.1,952.2],"23":[828.1,951.2],"14":[1010.8,608.3],"19":[1010.3,780.7],"24":[1009.8,950.2]}},"sister":{"w":1000,"h":1210,"ks":67.6,"knob":[804,620],"led":"hole","ledDy":-50,"keys":{"0":[226.5,465.1],"1":[365.4,465.1],"2":[498.8,465.1],"3":[632.2,465.1],"5":[225.0,598.3],"6":[364.8,598.3],"7":[499.0,598.3],"8":[633.2,598.3],"10":[227.4,729.5],"11":[364.3,729.5],"12":[499.3,729.5],"13":[636.1,729.5],"15":[225.9,864.1],"16":[363.7,864.1],"17":[499.5,864.1],"18":[637.2,864.1],"20":[224.5,1000.4],"21":[363.1,1000.4],"22":[499.7,1000.4],"23":[638.3,1000.4],"14":[773.0,729.5],"19":[774.9,864.1],"24":[776.9,1000.4]}}};
+
+// Key index -> its LED (pads 0..15, then Note, Pattern, Wave/Bank, Play).
+const PAD_KEYS = [5,6,7,8,10,11,12,13,15,16,17,18,20,21,22,23];
+const LED_OF = {}; PAD_KEYS.forEach((k, i) => LED_OF[k] = i); LED_OF[0] = 16; LED_OF[1] = 17; LED_OF[14] = 18; LED_OF[24] = 19;
+const NAMES = {
+  bro:   {0:'Note',1:'Pattern',2:'Shift',3:'Mute',14:'Bank',19:'Clear',24:'Play'},
+  yummy: {0:'Note',1:'Pattern',2:'Glide',3:'Accent',14:'Wave',19:'Function',24:'Play'},
+};
+const YUMMY_NOTE_PADS = ['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B','C','Scale','Octave down','Octave up'];
+const BRO_SOUNDS = ['Kick','Rim','Snare','Clap','Snare 2','Low tom','Closed hat','Tom','Pedal hat','Mid tom','Open hat','Tom','High tom','Crash','High tom','Ride'];
+
+let model = 'mother', node = null, ctx = null, state = { leds: new Array(20).fill(0), yummy: 0, page: 1, broNote: 1, broSound: 0, rec: 0 };
+let latch = false, playing = false, knobVal = 2048;
+const held = new Set(), keyEls = {}, glowEls = {};
+let tagEls = {}; const tagTimers = {};
+let labelEls = [], labelSig = '', showLabels = true;
+const FN_SHORT = ['Cutoff','Reso','Env Mod','Decay','Accent','Delay','Time','Dist','Random','Tune','Swing','Length','Channel','MIDI out','Lead','Mono/Poly'];
+const NOTE_SHORT = ['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B','C','Scale','Oct −','Oct +'];
+const DRUM_SHORT = ['Kick','Rim','Snare','Clap','Snare 2','Low tom','Cl. hat','Tom','Pedal hat','Mid tom','Open hat','Tom','High tom','Crash','High tom','Ride'];
+// Names on the pads where the device has none: StepBro's sounds in Note mode,
+// Yummy's notes on the Note page and its parameters on the Function page.
+function updateLabels() {
+  let names = null, sel = -1;
+  if (state.yummy && state.page === 2) { names = FN_SHORT; sel = state.fn; }
+  else if (state.yummy && state.page === 0) names = NOTE_SHORT;
+  else if (!state.yummy && state.broNote) { names = DRUM_SHORT; sel = state.broSound; }
+  const sig = (names ? names[0] : '-') + sel + model;
+  if (sig === labelSig) return; labelSig = sig;
+  labelEls.forEach((l, i) => {
+    if (!l) return;
+    l.hidden = !names;
+    if (names) { l.textContent = names[i]; l.classList.toggle('sel', i === sel); }
+  });
+}
+let knobEl = null, markEl = null;
+
+function keyName(k) {
+  const eng = state.yummy ? 'yummy' : 'bro';
+  if (NAMES[eng][k]) return NAMES[eng][k] + (eng === 'bro' && NAMES.yummy[k] !== NAMES.bro[k] ? ' (Yummy: ' + NAMES.yummy[k] + ')' : eng === 'yummy' && NAMES.bro[k] !== NAMES.yummy[k] ? ' (StepBro: ' + NAMES.bro[k] + ')' : '');
+  const p = PAD_KEYS.indexOf(k);
+  let s = 'Pad ' + (p + 1);
+  if (eng === 'yummy' && state.page === 0) s += ' · ' + YUMMY_NOTE_PADS[p];
+  if (eng === 'bro' && state.broNote) s += ' · ' + BRO_SOUNDS[p];
+  if (eng === 'bro' && !state.broNote) s += ' · step ' + (p + 1);
+  return s;
+}
+
+function send(m) { if (node) node.port.postMessage(m); }
+// The Step Sister's keys carry no legends: name each function key while it is held.
+function tagText(k) {
+  const eng = state.yummy ? 'yummy' : 'bro';
+  if (held.has(2) && held.has(14) && held.has(24) && [2, 14, 24].includes(k)) return 'Switch StepBro / Yummy';
+  if (eng === 'yummy' && held.has(2) && held.has(3) && (k === 2 || k === 3)) return 'Tie (Glide + Accent)';
+  return NAMES[eng][k];
+}
+function showTags() {
+  for (const [k, t] of Object.entries(tagEls)) {
+    const key = +k;
+    if (held.has(key)) { clearTimeout(tagTimers[key]); t.textContent = tagText(key); t.classList.add('show'); }
+    else if (t.classList.contains('show') && !tagTimers[key]) {
+      tagTimers[key] = setTimeout(() => { t.classList.remove('show'); tagTimers[key] = null; }, 1200);
+    }
+  }
+}
+function press(k, down) {
+  if (down) held.add(k); else held.delete(k);
+  keyEls[k].classList.toggle('down', down);
+  keyEls[k].classList.toggle('latched', down && latch);
+  send({ type: 'key', key: k, down });
+  if (down) { clearTimeout(tagTimers[k]); tagTimers[k] = null; }
+  showTags();
+  renderNow();
+}
+
+function build() {
+  const m = MAP[model], ov = document.getElementById('overlay');
+  ov.innerHTML = ''; tagEls = {}; labelEls = []; labelSig = '';
+  const panel = document.getElementById('panel');
+  panel.className = 'panel ' + model + (showLabels ? '' : ' nolabels');
+  const img = document.getElementById('photo');
+  img.src = model + '.jpg';
+  img.alt = (model === 'mother' ? 'Step Mother' : 'Step Sister') + ' front panel';
+  const pct = (x, y) => ({ left: (x / m.w * 100) + '%', top: (y / m.h * 100) + '%' });
+  for (const [k, [x, y]] of Object.entries(m.keys)) {
+    const key = +k, b = document.createElement('button');
+    b.className = 'key'; b.type = 'button';
+    Object.assign(b.style, pct(x, y), { width: (m.ks / m.w * 100) + '%', height: (m.ks / m.h * 100) + '%' });
+    b.setAttribute('aria-label', keyName(key));
+    b.innerHTML = '<span class="press"></span>' + (m.led === 'cap' && key in LED_OF ? '<span class="glow"></span>' : '');
+    ov.appendChild(b); keyEls[key] = b;
+    if (!NAMES.bro[key]) {
+      const l = document.createElement('span'); l.className = 'plabel'; l.hidden = true;
+      Object.assign(l.style, pct(x, y + m.ks * (model === 'mother' ? 0.3 : 0.86))); ov.appendChild(l); labelEls[PAD_KEYS.indexOf(key)] = l;
+    }
+    if (model === 'sister' && NAMES.bro[key]) {
+      const t = document.createElement('span'); t.className = 'tag';
+      Object.assign(t.style, pct(x, y - m.ks * 0.95)); ov.appendChild(t); tagEls[key] = t;
+    }
+    if (key in LED_OF) {
+      if (m.led === 'cap') glowEls[LED_OF[key]] = b.querySelector('.glow');
+      else { const d = document.createElement('span'); d.className = 'dot'; Object.assign(d.style, pct(x, y + m.ledDy)); ov.appendChild(d); glowEls[LED_OF[key]] = d; }
+    }
+    b.addEventListener('pointerdown', (e) => {
+      e.preventDefault(); start();
+      if (latch) { press(key, !held.has(key)); return; }
+      b.setPointerCapture(e.pointerId); press(key, true);
+    });
+    const up = () => { if (!latch && held.has(key)) press(key, false); };
+    b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up); b.addEventListener('lostpointercapture', up);
+    b.addEventListener('keydown', (e) => { if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) { e.preventDefault(); start(); press(key, latch ? !held.has(key) : true); } });
+    b.addEventListener('keyup', (e) => { if ((e.key === ' ' || e.key === 'Enter') && !latch) press(key, false); });
+    b.addEventListener('pointerenter', () => { document.getElementById('hover').textContent = keyName(key); });
+  }
+  // The knob: drag up or right to turn clockwise, or use the wheel or arrow keys.
+  const kb = document.createElement('button');
+  kb.className = 'knob'; kb.type = 'button'; kb.setAttribute('aria-label', 'Knob'); kb.setAttribute('role', 'slider');
+  kb.setAttribute('aria-valuemin', '0'); kb.setAttribute('aria-valuemax', '100');
+  const ksz = model === 'mother' ? 96 : 90;
+  Object.assign(kb.style, pct(m.knob[0], m.knob[1]), { width: (ksz / m.w * 100) + '%', aspectRatio: '1' });
+  kb.innerHTML = '<span class="rot"><span class="mark"></span></span>';
+  ov.appendChild(kb); knobEl = kb; markEl = kb.querySelector('.rot');
+  let drag = null;
+  kb.addEventListener('pointerdown', (e) => { e.preventDefault(); start(); kb.setPointerCapture(e.pointerId); drag = { x: e.clientX, y: e.clientY, v: knobVal }; });
+  kb.addEventListener('pointermove', (e) => { if (!drag) return; setKnob(drag.v + ((drag.y - e.clientY) + (e.clientX - drag.x)) * 4095 / 220); });
+  const end = () => drag = null; kb.addEventListener('pointerup', end); kb.addEventListener('pointercancel', end);
+  kb.addEventListener('wheel', (e) => { e.preventDefault(); start(); setKnob(knobVal - Math.sign(e.deltaY) * 80); }, { passive: false });
+  kb.addEventListener('keydown', (e) => { const d = { ArrowUp: 80, ArrowRight: 80, ArrowDown: -80, ArrowLeft: -80, PageUp: 400, PageDown: -400 }[e.key]; if (d) { e.preventDefault(); start(); setKnob(knobVal + d); } });
+  kb.addEventListener('pointerenter', () => { document.getElementById('hover').textContent = 'Knob: drag up or down, or scroll'; });
+  for (const k of held) keyEls[k].classList.add('down');
+  setKnob(knobVal); paint();
+}
+function setKnob(v) {
+  knobVal = Math.max(0, Math.min(4095, Math.round(v)));
+  if (markEl) markEl.style.transform = 'rotate(' + (-140 + knobVal / 4095 * 280) + 'deg)';
+  if (knobEl) knobEl.setAttribute('aria-valuenow', String(Math.round(knobVal / 40.95)));
+  send({ type: 'knob', value: knobVal });
+}
+
+function paint() {
+  for (let i = 0; i < 20; i++) {
+    const el = glowEls[i]; if (!el) continue;
+    const b = state.leds[i] / 230;
+    el.style.opacity = b <= 0 ? 0 : Math.min(1, 0.18 + Math.sqrt(b) * 0.9).toFixed(3);
+  }
+  const eng = state.yummy ? 'Yummy Gummy' : 'StepBro';
+  document.getElementById('c-engine').textContent = eng;
+  document.getElementById('c-mode').textContent = state.yummy ? ['Note page', 'Pattern page', 'Function page'][state.page] : (state.broNote ? 'Note mode · ' + BRO_SOUNDS[state.broSound] : 'Pattern mode · ' + BRO_SOUNDS[state.broSound]);
+  document.getElementById('c-rec').hidden = !state.rec;
+  document.getElementById('c-play').textContent = playing ? 'Playing' : 'Stopped';
+  document.getElementById('c-play').classList.toggle('on', playing);
+  renderGuide();
+  renderNow();
+  updateLabels();
+}
+
+const CAP = '<rect x="2.8" y="2.8" width="37.4" height="37.4" rx="2.6" fill="#FFFDF7" stroke="#D9D3C8" stroke-width="1.2"/>';
+const dotc = (x, y, r, c) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${c}"/>`;
+const PINK = 'rgb(232,98,140)', CYAN = 'rgb(86,194,239)', YEL = 'rgb(250,239,25)';
+const ICONS = {
+  0: dotc(21.3, 21.3, 5.9, PINK),
+  1: dotc(12.3, 21.3, 4.9, PINK) + dotc(30.2, 21.3, 4.9, PINK),
+  2: dotc(27.9, 21.4, 6, 'rgb(112,255,255)') + dotc(21.3, 21.3, 5.9, 'rgb(251,238,47)') + dotc(14.9, 21.4, 6, PINK),
+  3: dotc(21.3, 21.3, 5.9, CYAN),
+  14: dotc(21.2, 14.3, 4.9, YEL) + dotc(21.2, 28.2, 4.9, PINK),
+  19: dotc(21.3, 21.3, 5.9, 'rgb(8,6,5)'),
+  24: dotc(21.3, 21.3, 5.9, 'rgb(124,194,66)'),
+};
+const KEY_BY_NAME = { Note: 0, Pattern: 1, Shift: 2, Glide: 2, Mute: 3, Accent: 3, Bank: 14, Wave: 14, Clear: 19, Function: 19, Play: 24 };
+function withIcons(html) {
+  if (model !== 'mother') return html;
+  return html.replace(/<dt>(\w+)<\/dt>/g, (all, n) => n in KEY_BY_NAME ? `<dt><svg viewBox="0 0 43 43" aria-hidden="true">${CAP}${ICONS[KEY_BY_NAME[n]]}</svg>${n}</dt>` : all);
+}
+let guideFor = '';
+// "Right now": what the keys do from the current state, from the HINTS table.
+function hintKey() {
+  const eng = state.yummy ? 'yummy' : 'bro';
+  const names = NAMES[eng];
+  const fk = [...held].filter((k) => names[k]);
+  const pads = [...held].filter((k) => !names[k]);
+  if (fk.length) {
+    const combo = eng + ':' + fk.map((k) => names[k]).sort().join('+');
+    if (HINTS[combo]) return combo;
+    return eng + ':' + names[fk[fk.length - 1]];
+  }
+  if (pads.length) {
+    if (eng === 'bro') return 'bro:pad:' + (state.broNote ? 'note' : 'pattern');
+    if (state.page === 0 && pads.includes(PAD_KEYS[13])) return 'yummy:pad:scale';
+    if (state.page === 1) return 'yummy:pad:pattern';
+    if (state.page === 2) return 'yummy:pad:function';
+  }
+  if (state.chain) return eng + ':chain';
+  if (state.rec) return eng + ':rec';
+  if (eng === 'bro') return 'bro:mode:' + (state.broNote ? 'note' : 'pattern');
+  return 'yummy:mode:' + ['note', 'pattern', 'function'][state.page];
+}
+function keyToken(name) {
+  const k = KEY_BY_NAME[name];
+  const icon = model === 'mother' ? `<svg viewBox="0 0 43 43" aria-hidden="true">${CAP}${ICONS[k]}</svg>` : '';
+  return `<span class="k">${icon}${name}</span>`;
+}
+let nowFor = '';
+function renderNow() {
+  const key = hintKey();
+  const h = HINTS[key]; if (!h) return;
+  const title = h.title.replace('$sound', BRO_SOUNDS[state.broSound] || 'the selected sound').replace('$fn', FN_NAMES[state.fn] || 'Cutoff');
+  const sig = key + title + model;
+  if (sig === nowFor) return; nowFor = sig;
+  const items = h.items.map((t) => {
+    const ks = [...t.matchAll(/\{(\w+)\}/g)].map((m) => KEY_BY_NAME[m[1]]).filter((k) => k !== undefined);
+    const html = t.replace(/\{(\w+)\}/g, (a, n) => keyToken(n));
+    return `<li${ks.length ? ` data-keys="${ks.join(',')}"` : ''}>${html}</li>`;
+  }).join('');
+  const el = document.getElementById('now');
+  el.innerHTML = `<p class="eyebrow">Right now</p><h2>${title}</h2><ul>${items}</ul>`;
+  for (const li of el.querySelectorAll('li[data-keys]')) {
+    const ks = li.dataset.keys.split(',').map(Number);
+    const on = (v) => { for (const k of ks) keyEls[k] && keyEls[k].classList.toggle('hl', v); li.classList.toggle('hot', v); };
+    li.addEventListener('mouseenter', () => on(true));
+    li.addEventListener('mouseleave', () => on(false));
+    li.addEventListener('click', () => { on(true); setTimeout(() => on(false), 2500); });
+  }
+}
+function renderGuide() {
+  const which = state.yummy ? 'yummy' : 'bro';
+  if (guideFor === which + model) return; guideFor = which + model;
+  const g = document.getElementById('guide');
+  g.innerHTML = withIcons(which === 'bro' ? `
+    <h2><i></i>StepBro</h2>
+    <p class="note" style="margin:0">A drum sequencer. A starter beat is already in pattern 1: press <b>Play</b> above to hear it.</p>
+    <div class="cols"><div class="col"><h3>Try this</h3>
+    <ul>
+      <li>Tap <b>Note</b>, then a pad to hear and pick a sound. Pad 1 is the kick, 3 the snare, 7 the closed hat.</li>
+      <li>Tap <b>Pattern</b>: the pads become the 16 steps of that sound. Tap pads to add or remove hits.</li>
+      <li>Hold a step and turn the knob to set its velocity.</li>
+      <li>In Note mode, hold <b>Shift</b> and hold a pad for a roll. Turn the knob while it rolls.</li>
+      <li>In Pattern mode, hold <b>Shift</b> and press a step to loop it, or hold one step and press another to loop the range.</li>
+      <li>Hold <b>Shift</b> and turn the knob for swing.</li>
+      <li>Hold <b>Shift</b>, <b>Bank</b> and <b>Play</b> together to switch to Yummy Gummy. Both keep playing.</li>
+    </ul>
+    </div><div class="col"><h3>The keys</h3>
+    <dl class="keys">
+      <dt>Note</dt><dd>Pads are sounds. Double-tap to arm recording.</dd>
+      <dt>Pattern</dt><dd>Pads are steps. Hold for pattern slots.</dd>
+      <dt>Shift</dt><dd>Rolls, swing, loop window.</dd>
+      <dt>Mute</dt><dd>Mute sounds. Hold + knob: note length.</dd>
+      <dt>Bank</dt><dd>Sounds 17–32, or steps 17–32.</dd>
+      <dt>Clear</dt><dd>Erase, together with another key or pad.</dd>
+      <dt>Play</dt><dd>Stop StepBro or bring it back in on the beat.</dd>
+    </dl></div></div>` : `
+    <h2><i style="background:var(--cyan)"></i>Yummy Gummy</h2>
+    <p class="note" style="margin:0">A 303-style acid synth. A demo line is already in pattern 1: press <b>Play</b> above to hear it.</p>
+    <div class="cols"><div class="col"><h3>Try this</h3>
+    <ul>
+      <li>Turn the knob: filter cutoff. Sweep it while the pattern plays.</li>
+      <li>Tap <b>Note</b> and play the pads: notes C to C, pad 14 holds the scale, 15 and 16 change octave.</li>
+      <li>Tap <b>Wave</b> to switch between sawtooth and square.</li>
+      <li>Tap <b>Pattern</b> and tap steps to place the selected note. Hold <b>Accent</b> or <b>Glide</b> and tap steps to add accents or slides.</li>
+      <li>Tap <b>Function</b>: pads 1–8 pick Cutoff, Resonance, Env Mod, Decay, Accent, Delay amount, Delay time and Distortion. Then turn the knob.</li>
+      <li><b>Play</b> mutes and unmutes Yummy on the beat.</li>
+      <li>Hold <b>Glide</b>, <b>Wave</b> and <b>Play</b> together to go back to StepBro.</li>
+    </ul>
+    </div><div class="col"><h3>The keys</h3>
+    <dl class="keys">
+      <dt>Note</dt><dd>Play notes. Double-tap to arm recording.</dd>
+      <dt>Pattern</dt><dd>Place notes on steps. Hold for slots.</dd>
+      <dt>Glide</dt><dd>Hold + step: slide.</dd>
+      <dt>Accent</dt><dd>Hold + step: accent.</dd>
+      <dt>Wave</dt><dd>Saw or square. Hold + knob: volume.</dd>
+      <dt>Function</dt><dd>Sound settings.</dd>
+      <dt>Play</dt><dd>Mute and unmute.</dd>
+    </dl></div></div>`);
+  if (model === 'sister') g.insertAdjacentHTML('beforeend', '<p class="note">The Step Sister\'s keys have no symbols: press one and its name appears above it.</p>');
+  g.insertAdjacentHTML('beforeend', '<p class="note">Real hardware follows the tempo of your music software. Here, the Play button above plays that part.</p>');
+}
+
+let starting = null;
+function start() {
+  if (starting) return starting;
+  starting = (async () => {
+    document.getElementById('plug-btn').textContent = 'Starting…';
+    ctx = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: 48000, latencyHint: 'interactive' });
+    try { await ctx.audioWorklet.addModule('sim-worklet.js'); }
+    catch (e) {
+      const code = await (await fetch('sim-worklet.js')).text();
+      await ctx.audioWorklet.addModule(URL.createObjectURL(new Blob([code], { type: 'text/javascript' })));
+    }
+    const bytes = await (await fetch('stepmother.wasm')).arrayBuffer();
+    const mod = await WebAssembly.compile(bytes);
+    node = new AudioWorkletNode(ctx, 'stepmother', { outputChannelCount: [2] });
+    node.connect(ctx.destination);
+    await new Promise((res) => {
+      node.port.onmessage = (e) => {
+        const m = e.data;
+        if (m.type === 'ready') res();
+        else if (m.type === 'state') { state = m; paint(); }
+        else if (m.type === 'error') { res(); throw new Error(m.message); }
+      };
+      node.port.postMessage({ type: 'module', module: mod, bytes });
+    });
+    node.port.postMessage({ type: 'knob', value: knobVal });
+    await ctx.resume();
+    document.getElementById('plug').hidden = true;
+  })().catch((err) => {
+    starting = null;
+    document.getElementById('plug-btn').textContent = 'Try it out';
+    document.getElementById('hover').textContent = 'Could not start the sound in this browser: ' + err.message;
+  });
+  return starting;
+}
+
+document.getElementById('plug-btn').addEventListener('click', start);
+document.getElementById('play').addEventListener('click', async () => {
+  await start();
+  playing = !playing;
+  send({ type: 'transport', play: playing });
+  const b = document.getElementById('play');
+  b.setAttribute('aria-pressed', String(playing));
+  document.getElementById('play-icon').textContent = playing ? '■' : '▶';
+  document.getElementById('play-label').textContent = playing ? 'Stop' : 'Play';
+  paint();
+});
+document.getElementById('labels').addEventListener('click', (e) => {
+  showLabels = !showLabels; e.currentTarget.setAttribute('aria-pressed', String(showLabels));
+  document.getElementById('panel').classList.toggle('nolabels', !showLabels);
+});
+document.getElementById('latch').addEventListener('click', (e) => {
+  latch = !latch; e.currentTarget.setAttribute('aria-pressed', String(latch));
+  if (!latch) for (const k of [...held]) press(k, false);
+});
+for (const id of ['mother', 'sister']) document.getElementById('m-' + id).addEventListener('click', () => {
+  if (model === id) return;
+  model = id;
+  document.getElementById('m-mother').setAttribute('aria-pressed', String(id === 'mother'));
+  document.getElementById('m-sister').setAttribute('aria-pressed', String(id === 'sister'));
+  build();
+});
+if (location.hash === '#sister') { model = 'sister'; document.getElementById('m-mother').setAttribute('aria-pressed', 'false'); document.getElementById('m-sister').setAttribute('aria-pressed', 'true'); }
+build();
+</script>
+
+<footer class="site-foot">
+<span>This page runs the open-source Step Mother firmware (GPL-3.0-or-later), compiled for the browser. Source: <a href="https://github.com/AlexKokoschka/StepDaddy/tree/main/web/playground">StepDaddy on GitHub</a>.</span>
+<span>© 2026 Alex Kokoschka · Lausanne, Switzerland</span>
+</footer>
+</body>
+</html>
