@@ -81,6 +81,8 @@ before anything else, so it works even if the rest of the firmware misbehaves.
 firmware/StepMother/   Step Mother USB micro (Teensy 4.1) firmware: src/, voice/ (the
                        Yummy synth voice and sequencer), tests/, tools/,
                        vendor/ (Teensyduino 1.62.0 subset, patched at build time)
+web/playground/        The browser playground (stepmother-sequencer.com/try): the
+                       firmware compiled to WebAssembly, with the page
 firmware/StepMother2/  Step Mother USB-C and Step Sister (RP2040) firmware:
                        src/, voice/, tests/, tools/ (built with the Pico SDK,
                        once per board name)
