@@ -123,7 +123,7 @@ h1 { font-family: var(--display); font-size: clamp(30px, 4.2vw, 44px); line-heig
 
 <div class="wrap">
   <header style="display:flex;flex-direction:column;gap:8px">
-    <h1>Try the Step Mother</h1>
+    <h1 id="heading">Try the Step Mother</h1>
     <p class="lede">This is the real firmware, StepBro and Yummy Gummy, running in your browser. Press the keys, turn the knob and press Play to hear what you made.</p>
   </header>
 
@@ -422,6 +422,7 @@ function build() {
   const m = MAP[model], ov = document.getElementById('overlay');
   ov.innerHTML = ''; tagEls = {}; labelEls = []; labelSig = '';
   const panel = document.getElementById('panel');
+  document.getElementById('heading').textContent = 'Try the ' + (model === 'mother' ? 'Step Mother' : 'Step Sister');
   panel.className = 'panel ' + model + (showLabels ? '' : ' nolabels');
   const img = document.getElementById('photo');
   img.src = model + '.jpg';
