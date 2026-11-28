@@ -679,6 +679,7 @@ for (const id of ['mother', 'sister']) document.getElementById('m-' + id).addEve
   document.getElementById('m-sister').setAttribute('aria-pressed', String(id === 'sister'));
   build();
 });
+if (location.hash === '#sister') { model = 'sister'; document.getElementById('m-mother').setAttribute('aria-pressed', 'false'); document.getElementById('m-sister').setAttribute('aria-pressed', 'true'); }
 build();
 </script>
 
