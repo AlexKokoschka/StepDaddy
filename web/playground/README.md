@@ -15,8 +15,8 @@ Yummy Gummy firmware with sound, LEDs and a guide to every key.
   target; `test.mjs` is a Node smoke test. CI builds and tests it on every
   push and publishes the finished `site/` to the `builds` branch under
   `playground/`.
-- `src/prepare_photos_*.py` straightened the front photos, mapped the keys and
-  cut the devices onto white.
+- `src/prepare_photos.py` straightens the front photos, removes dust specks,
+  cuts the devices onto white and maps the keys, knob and LEDs.
 
 To update the live page after a firmware release, copy the `playground/`
 files from the `builds` branch into the website's `try/` folder.
