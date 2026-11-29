@@ -1,4 +1,5 @@
 import numpy as np, json
+from corners import corners
 from PIL import Image, ImageEnhance, ImageDraw, ImageFilter
 from scipy import ndimage as nd
 S=2.576
@@ -22,9 +23,11 @@ cfg={
 out={}
 for n,c in cfg.items():
     im=Image.open(f'{n}_src.png')
-    W,Hh=c['size'];ml,mt,mr,mb=c['margin']
+    quad,_=corners(f'{n}_src.png',c['thr'])
+    wq=(quad[1][0]-quad[0][0]+quad[3][0]-quad[2][0])/2; hq=(quad[2][1]-quad[0][1]+quad[3][1]-quad[1][1])/2
+    W=c['size'][0];ml,mt,mr,mb=c['margin']; iw=W-ml-mr; ih=round(iw*hq/wq); Hh=ih+mt+mb
     dst=[(ml,mt),(W-mr,mt),(ml,Hh-mb),(W-mr,Hh-mb)]
-    Hm=H([(x*S,y*S) for x,y in c['quad']],dst); Hi=np.linalg.inv(Hm); Hi/=Hi[2,2]
+    Hm=H(quad,dst); Hi=np.linalg.inv(Hm); Hi/=Hi[2,2]
     r=im.transform((W,Hh),Image.PERSPECTIVE,tuple(Hi.flatten()[:8]),Image.BICUBIC)
     a=np.asarray(r).astype(np.float32); L=a.mean(2)
     # dust and specks on the case: small bright dots on dark surroundings
@@ -39,7 +42,11 @@ for n,c in cfg.items():
     dev=nd.binary_fill_holes(nd.binary_closing(dev,iterations=6)); dev=nd.binary_opening(dev,iterations=3)
     m=Image.fromarray((dev*255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(1.4))
     img=Image.fromarray(np.clip(a,0,255).astype(np.uint8))
-    img=ImageEnhance.Contrast(img).enhance(1.05); img=ImageEnhance.Sharpness(img).enhance(1.1)
+    # open the shadows a little so the black case and its engraving read
+    x=np.asarray(img).astype(np.float32)/255
+    lift=np.power(x,0.78); w=np.clip((0.55-x)/0.55,0,1)
+    x=x*(1-w)+lift*w
+    img=Image.fromarray(np.clip(x*255,0,255).astype(np.uint8)); img=ImageEnhance.Sharpness(img).enhance(1.08)
     img=Image.composite(img,Image.new('RGB',img.size,(255,255,255)),m)
     img.save(f'{n}.jpg',quality=88,optimize=True,progressive=True)
     T=lambda p:[round(v,1) for v in ap(Hm,(p[0]*S,p[1]*S))]
@@ -48,7 +55,7 @@ for n,c in cfg.items():
     for ri in range(4):
         for ci in range(4): keys[str((1+ri)*5+ci)]=T(c['pads'][ri][ci])
     for j,p in enumerate(c['side']): keys[str((2+j)*5+4)]=T(p)
-    sc=(W-ml-mr)/((c['quad'][1][0]-c['quad'][0][0])*S)
+    sc=iw/wq
     out[n]=dict(w=W,h=Hh,ks=round(c['ks']*S*sc,1),knob=T(c['knob']),led='cap' if n=='mother' else 'hole',ledDy=round(c.get('ledDy',0)*S*sc,1),keys=keys)
     chk=img.copy(); d=ImageDraw.Draw(chk); ks=out[n]['ks']
     for k,(x,y) in keys.items(): d.rectangle([x-ks/2,y-ks/2,x+ks/2,y+ks/2],outline=(0,200,0),width=3)
