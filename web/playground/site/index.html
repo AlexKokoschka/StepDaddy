@@ -427,6 +427,7 @@ function build() {
   const img = document.getElementById('photo');
   img.src = model + '.jpg';
   img.alt = (model === 'mother' ? 'Step Mother' : 'Step Sister') + ' front panel';
+  document.querySelectorAll('a.buy').forEach(a => a.href = model === 'mother' ? 'https://ko-fi.com/s/26a5e9789a' : 'https://ko-fi.com/s/ef450d79a4');
   const pct = (x, y) => ({ left: (x / m.w * 100) + '%', top: (y / m.h * 100) + '%' });
   for (const [k, [x, y]] of Object.entries(m.keys)) {
     const key = +k, b = document.createElement('button');
