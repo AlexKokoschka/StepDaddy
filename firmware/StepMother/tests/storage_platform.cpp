@@ -29,6 +29,7 @@ extern "C" bool ui_store_apply(const void *p,uint32_t n){assert(n==sizeof(yummy)
 extern "C" uint16_t ui_drive_store_code(void){return 32768;}
 extern "C" void ui_drive_store_apply(uint16_t code){(void)code;}
 extern "C" uint8_t bro_lead_get(void){return lead;}
+extern "C" uint8_t persist_mode_current(void){return 0;}
 extern "C" void bro_lead_set(uint8_t n){lead=n;}
 static void tick(unsigned n){while(n--){now++;persist_task();}}
 static void reboot(){now=0;playing=false;assert(sm_storage_init());persist_init();sm_storage_report_error();}

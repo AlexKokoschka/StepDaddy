@@ -561,7 +561,7 @@ YUMMY_COLD static void notes_close_all(void) {
   for (int n = 0; n < 128; n++) while (notes_on[n]) { notes_on[n]--; midi_send((uint8_t)(0x80 | midi_channel), (uint8_t)n, 0); }
 }
 void ui_yummy_midi_mute_toggle(void) { midi_muted = !midi_muted; if (midi_muted) notes_close_all(); }
-void ui_yummy_audio_mute_toggle(void) { audio_muted = !audio_muted; audio_mute(audio_muted); }
+void ui_yummy_audio_mute_toggle(void) { audio_muted = !audio_muted; audio_mute(audio_muted || !merged_yummy_enabled()); }
 bool ui_yummy_midi_muted(void) { return midi_muted; }
 bool ui_yummy_audio_muted(void) { return audio_muted; }
 

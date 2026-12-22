@@ -32,6 +32,10 @@ bool ui_store_apply(const void *src,uint32_t len);
 bool ui_save_ready(void);
 // Called only by core 0. In-flight payloads are abandoned on activity/resume.
 void persist_init(void);
+// 1.5.0: the instrument mode rides in spare header-page bytes, which older
+// firmware never reads, so saves stay compatible both ways.
+uint8_t persist_saved_mode(void);
+uint8_t persist_mode_current(void);
 void persist_activity(void);
 void persist_task(void);
 bool persist_busy(void);

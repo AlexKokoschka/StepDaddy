@@ -648,6 +648,42 @@ int main(void) {
    {int all=1;for(int k=0;k<16;k++)if(led[k]!=230)all=0;assert(all);}
    wait_ms(300);}
   tap(KEY_NOTE);chord(KEY_GLIDE,KEY_WAVE,KEY_PLAY);assert(!test_yummy_active());}
- printf("PASS integration: StepBro note/step/velocity, both transports, six chord orders, four-note audition, hold cleanup, background playback, local Play, chains, Pattern + knob inert, Mute + knob gate length, beat-quantised local restart in DAW time, knob density, recorded rolls, Yummy automation, Drive/Mix pickup, actual v0.2.3 save import, metadata upgrade and Drive retention, Yummy MIDI/audio mutes from Shift+Mute, MIDI out off by default (older saves too), scale-following melodies, Yummy MIDI channel / out / lead pads, USB-only clock, 1 ms Yummy lead with old-save conversion, save-blocker diagnostics, all-notes-off, 1.2.0 LEDs and record playheads, Note-mode velocity knob with pickup and step scaling, roll velocity on the knob (also recorded), Yummy chain entry by double-tapping Pattern, step note edits reach C1..C4 from any knob position, StepBro loop window, loop range light, loop pads under Mute, velocity knob on the loudest hit with a dead band, step-edit dead band, silent saves.\n");
+ // 1.5.0 instrument modes, chosen with pad 1/2/3 held at power-up.
+ {wait_ms(2000);while(persist_busy())tick();
+  #define MCLOCKS(n) for(int i_=0;i_<(n);i_++){merged_midi_system(0xF8,0,0);wait_ms(21);}
+  // Pad 1 held: StepBro only. The pad blinks, the panel waits for release.
+  int st0=test_bro_step(test_bro_active_slot(),0,0);
+  raw_keys=1u<<pad_key(0);merged_boot_mode(raw_keys);
+  assert(merged_mode()==MERGED_MODE_BRO&&!test_yummy_active()&&audio_muted_test);
+  {int on=0,off=0;for(int i=0;i<1100;i++){tick();if(led[0]==255)on++;else off++;}assert(on>300&&off>300);}
+  raw_keys=0;rel|=1u<<pad_key(0);wait_ms(200);assert(led[0]!=255&&merged_panel_ready());
+  assert(test_bro_step(test_bro_active_slot(),0,0)==st0);   // the held pad toggled nothing
+  // The level chord does nothing; Yummy ignores the host and MIDI in, stays muted.
+  chord(KEY_GLIDE,KEY_WAVE,KEY_PLAY);assert(!test_yummy_active());
+  {int heard=audio_note_count;merged_midi_in(0x90,1,60,100);merged_midi_in(0x80,1,60,0);wait_ms(20);assert(audio_note_count==heard);}
+  merged_midi_system(0xFA,0,0);MCLOCKS(12);assert(!test_yummy_playing()&&test_bro_playhead()>0);
+  merged_midi_system(0xFC,0,0);wait_ms(50);
+  ui_yummy_audio_mute_toggle();assert(audio_muted_test);ui_yummy_audio_mute_toggle();assert(audio_muted_test);
+  // The choice is saved with the patterns once things are quiet.
+  {uint32_t ok=persist_successes();for(int i=0;i<6000&&persist_successes()==ok;i++)tick();
+   assert(persist_successes()>ok&&persist_saved_mode()==MERGED_MODE_BRO);}
+  // Pad 2: Yummy only. The panel stays on the synth; StepBro sends no notes.
+  raw_keys=1u<<pad_key(1);merged_boot_mode(raw_keys);wait_ms(1300);raw_keys=0;rel|=1u<<pad_key(1);wait_ms(200);
+  assert(merged_mode()==MERGED_MODE_YUMMY&&test_yummy_active()&&!audio_muted_test);
+  chord(KEY_GLIDE,KEY_WAVE,KEY_PLAY);assert(test_yummy_active());
+  {int before=midi_note_count[0];merged_midi_system(0xFA,0,0);MCLOCKS(48);
+   assert(test_yummy_playing()&&midi_note_count[0]==before);merged_midi_system(0xFC,0,0);wait_ms(50);}
+  {int heard=audio_note_count;merged_midi_in(0x90,1,60,100);wait_ms(20);merged_midi_in(0x80,1,60,0);wait_ms(20);assert(audio_note_count>heard);}
+  // No pad held: the remembered mode returns. Two pads held: ignored.
+  raw_keys=0;merged_boot_mode(0);wait_ms(20);assert(merged_mode()==MERGED_MODE_YUMMY||merged_mode()==persist_saved_mode());
+  raw_keys=(1u<<pad_key(0))|(1u<<pad_key(2));merged_boot_mode(raw_keys);assert(merged_mode()==persist_saved_mode());
+  raw_keys=0;rel|=(1u<<pad_key(0))|(1u<<pad_key(2));wait_ms(50);
+  // Pad 3: both, as before. The chord switches again.
+  raw_keys=1u<<pad_key(2);merged_boot_mode(raw_keys);wait_ms(1300);raw_keys=0;rel|=1u<<pad_key(2);wait_ms(200);
+  assert(merged_mode()==MERGED_MODE_BOTH&&!test_yummy_active()&&!audio_muted_test);
+  chord(KEY_GLIDE,KEY_WAVE,KEY_PLAY);assert(test_yummy_active());chord(KEY_GLIDE,KEY_WAVE,KEY_PLAY);assert(!test_yummy_active());
+  #undef MCLOCKS
+ }
+ printf("PASS integration: StepBro note/step/velocity, both transports, six chord orders, four-note audition, hold cleanup, background playback, local Play, chains, Pattern + knob inert, Mute + knob gate length, beat-quantised local restart in DAW time, knob density, recorded rolls, Yummy automation, Drive/Mix pickup, actual v0.2.3 save import, metadata upgrade and Drive retention, Yummy MIDI/audio mutes from Shift+Mute, MIDI out off by default (older saves too), scale-following melodies, Yummy MIDI channel / out / lead pads, USB-only clock, 1 ms Yummy lead with old-save conversion, save-blocker diagnostics, all-notes-off, 1.2.0 LEDs and record playheads, Note-mode velocity knob with pickup and step scaling, roll velocity on the knob (also recorded), Yummy chain entry by double-tapping Pattern, step note edits reach C1..C4 from any knob position, StepBro loop window, loop range light, loop pads under Mute, velocity knob on the loudest hit with a dead band, step-edit dead band, silent saves, instrument modes (StepBro only, Yummy only, both) chosen at power-up and saved.\n");
  return 0;
 }

@@ -100,6 +100,13 @@ class StepMotherProcessor extends AudioWorkletProcessor {
     } else if (m.type === 'transport') {
       if (m.play && !this.playing) { this.x.sim_system(0xFA); this.clockAcc = 0; this.playing = true; this.x.sim_system(0xF8); }
       else if (!m.play && this.playing) { this.x.sim_system(0xFC); this.playing = false; }
+    } else if (m.type === 'mode') {
+      // As on the device after a replug: a running host restarts both engines.
+      if (this.playing) this.x.sim_system(0xFC);
+      this.x.sim_mode(m.mode);
+      for (let i = 0; i < 30; i++) this.x.sim_tick();
+      if (this.playing) { this.x.sim_system(0xFA); this.clockAcc = 0; this.x.sim_system(0xF8); }
+      this.lastLeds = '';
     } else if (m.type === 'bpm') {
       this.bpm = m.bpm;
     }
@@ -141,11 +148,11 @@ class StepMotherProcessor extends AudioWorkletProcessor {
     if (++this.ledTimer >= 16) {
       this.ledTimer = 0;
       const leds = Array.from(new Uint8Array(x.memory.buffer, x.sim_leds(), 20));
-      const info = [x.sim_yummy(), x.sim_yummy_page(), x.sim_bro_note(), x.sim_bro_sound(), x.sim_recording(), x.sim_chain(), x.sim_fn_sel()];
+      const info = [x.sim_yummy(), x.sim_yummy_page(), x.sim_bro_note(), x.sim_bro_sound(), x.sim_recording(), x.sim_chain(), x.sim_fn_sel(), x.sim_get_mode()];
       const state = leds.join(',') + '|' + info.join(',');
       if (state !== this.lastLeds) {
         this.lastLeds = state;
-        this.port.postMessage({ type: 'state', leds, yummy: info[0], page: info[1], broNote: info[2], broSound: info[3], rec: info[4], chain: info[5], fn: info[6] });
+        this.port.postMessage({ type: 'state', leds, yummy: info[0], page: info[1], broNote: info[2], broSound: info[3], rec: info[4], chain: info[5], fn: info[6], mode: info[7] });
       }
     }
   }
