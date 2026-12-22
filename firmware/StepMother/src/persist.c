@@ -15,6 +15,13 @@ static int active=-1,target;
 static uint32_t length,sequence,saved_crc,expected_crc,running_crc,cursor,sector;
 static uint32_t revision,start_revision,last_activity,next_scan,op_started;
 static uint32_t successes,errors,aborts;
+static uint8_t saved_mode;
+#define MODE_TAG 0x6Du
+#define MODE_AT 36u
+static uint8_t header_mode(const uint8_t *hp) {
+ return hp[MODE_AT]==MODE_TAG && hp[MODE_AT+2]==(uint8_t)~hp[MODE_AT+1] && hp[MODE_AT+1]<=2 ? hp[MODE_AT+1] : 0;
+}
+uint8_t persist_saved_mode(void){return saved_mode;}
 static uint32_t target_base(void) {return SAVE_FLASH_START+(uint32_t)target*SAVE_BANK_BYTES;}
 uint32_t persist_crc(uint32_t crc,const void *src,size_t n) {
  const uint8_t *p=src;
@@ -62,15 +69,15 @@ static bool apply_bank(int bank) {
 
 void persist_init(void) {
  phase=IDLE;direct=false;loaded=false;have_crc=false;active=-1;sequence=0;
- revision=0;successes=errors=aborts=0;fault_seen=false;
+ revision=0;successes=errors=aborts=0;fault_seen=false;saved_mode=0;
  last_activity=save_hw_now_ms();next_scan=last_activity;
  length=bro_store_size()+ui_store_size()+4;
  if(length>SAVE_BANK_BYTES-SAVE_PAGE_BYTES){errors++;return;}
  header_t a,b;bool av=bank_valid(0,&a),bv=bank_valid(1,&b);
  int first=av&&bv?((int32_t)(b.sequence-a.sequence)>0?1:0):(av?0:bv?1:-1);
  if(first>=0) {
-  if(apply_bank(first)) {active=first;sequence=first?b.sequence:a.sequence;saved_crc=first?b.crc:a.crc;loaded=have_crc=true;}
-  else if(av&&bv&&apply_bank(1-first)) {active=1-first;sequence=active?b.sequence:a.sequence;saved_crc=active?b.crc:a.crc;loaded=have_crc=true;errors++;}
+  if(apply_bank(first)) {active=first;saved_mode=header_mode(save_hw_read(SAVE_FLASH_START+(uint32_t)first*SAVE_BANK_BYTES));sequence=first?b.sequence:a.sequence;saved_crc=first?b.crc:a.crc;loaded=have_crc=true;}
+  else if(av&&bv&&apply_bank(1-first)) {active=1-first;saved_mode=header_mode(save_hw_read(SAVE_FLASH_START+(uint32_t)active*SAVE_BANK_BYTES));sequence=active?b.sequence:a.sequence;saved_crc=active?b.crc:a.crc;loaded=have_crc=true;errors++;}
   else errors++;
  }
 }
@@ -109,7 +116,7 @@ void persist_task(void) {
   payload(cursor,page,n);running_crc=persist_crc(running_crc,page,n);cursor+=n;
   if(cursor==length) {
    expected_crc=~running_crc;
-   if(have_crc&&expected_crc==saved_crc){phase=IDLE;next_scan=now+1000;return;}
+   if(have_crc&&expected_crc==saved_crc&&persist_mode_current()==saved_mode){phase=IDLE;next_scan=now+1000;return;}
    target=active==0?1:0;sector=0;cursor=0;running_crc=~0u;
    save_hw_begin();direct=true;phase=ERASE;
   }return;
@@ -141,6 +148,7 @@ void persist_task(void) {
   header_t h={PERSIST_MAGIC,SAVE_LAYOUT,sequence+1,length,expected_crc,bro_store_size(),ui_store_size(),4,0};
   h.header_crc=complete_crc(&h,32);memset(page,0xFF,sizeof(page));memcpy(page,&h,sizeof(h));
   uint32_t inv=~h.sequence,tag=SAVE_COMMIT;memcpy(page+248,&inv,4);memcpy(page+252,&tag,4);
+  {uint8_t md=persist_mode_current();page[MODE_AT]=MODE_TAG;page[MODE_AT+1]=md;page[MODE_AT+2]=(uint8_t)~md;}
   save_hw_begin();direct=true;save_hw_program(target_base(),page);start_op();phase=COMMIT_WAIT;return;
  }
  case COMMIT_WAIT:
@@ -148,7 +156,7 @@ void persist_task(void) {
   close_direct();
   // Header read-back is small; payload was already verified page by page.
   if(memcmp(save_hw_read(target_base()),page,SAVE_PAGE_BYTES)!=0){fault();idle_after_abort();return;}
-  active=target;sequence++;saved_crc=expected_crc;have_crc=true;successes++;
+  active=target;sequence++;saved_crc=expected_crc;have_crc=true;successes++;saved_mode=page[MODE_AT+1];
   phase=IDLE;next_scan=now+1000;return;
  case ABORT_WAIT:
   if(save_hw_busy())return;

@@ -52,8 +52,8 @@ static void midi_read(void){
   uint8_t status=(uint8_t)(packet>>8),d1=(uint8_t)(packet>>16)&127,d2=(uint8_t)(packet>>24)&127;
   if(status>=0xF0){
    if(status==0xFA||status==0xFB||status==0xFC||status==0xF2)persist_activity();
-   bro_system(status);ui_midi_system(status,d1,d2);
-  }else if(status>=0x80){persist_activity();ui_midi_in(status&0xF0,status&15,d1,d2);}
+   merged_midi_system(status,d1,d2);
+  }else if(status>=0x80){persist_activity();merged_midi_in(status&0xF0,status&15,d1,d2);}
  }
 }
 // Called only by the native USB TX interrupt. The main loop owns DSP state;
@@ -75,6 +75,7 @@ void setup(){
  }
  leds_init();audio_start_core1();ui_init();merged_init();
  sm_storage_init();persist_init();sm_storage_report_error();
+ merged_boot_mode(panel_scan_raw());   // hold pad 1/2/3 at power-up to choose
  audio_service();ready=true;
 }
 void loop(){

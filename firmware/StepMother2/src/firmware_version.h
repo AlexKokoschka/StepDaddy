@@ -6,7 +6,7 @@
 // Sister, both RP2040); CI reads
 // this line to name the build, and the StepDaddy updater reads FIRMWARE_TAG
 // from the image to show which version a file holds.
-#define FIRMWARE_VERSION_STRING "1.4.0"
+#define FIRMWARE_VERSION_STRING "1.5.0"
 // The product name (USB device, audio/MIDI port names and the version tag).
 // The Step Sister build sets it to "Step Sister" (CMakeLists.txt).
 #ifndef FIRMWARE_BOARD_NAME

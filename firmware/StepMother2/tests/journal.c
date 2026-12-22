@@ -9,7 +9,8 @@ static uint8_t bro[B],yummy[U];
 static uint32_t now,offset,progress,commands;
 static int pending;
 static bool direct,ready=true,ignore_program,stuck;
-static uint8_t lead=8;
+static uint8_t lead=8,cur_mode;
+uint8_t persist_mode_current(void){return cur_mode;}
 uint32_t bro_store_size(void){return B;}
 uint32_t ui_store_size(void){return U;}
 void bro_store_read(uint32_t off,void *dst,uint32_t n){assert(off+n<=B);memcpy(dst,bro+off,n);}
@@ -99,6 +100,18 @@ int main(void){
  assert(persist_errors()==1&&direct);
  stuck=false;ready=false;for(int i=0;i<10;i++)step();assert(!direct);
  reboot();assert(is_app(4));
- printf("PASS journal: %d power-cut boundaries, both bank directions, CRC fallback, program failure, resume abort, mixed-payload rejection and timeout.\n",cuts);
+ // 1.5.0 instrument mode: a mode change alone is saved, reloads after a
+ // reboot, and lives in header bytes older firmware never reads.
+ memcpy(flash,baseline,sizeof(flash));reboot();assert(is_app(4)&&persist_saved_mode()==0);
+ app(4);cur_mode=1;persist_activity();now+=SAVE_QUIET_MS+1;finish();
+ reboot();assert(is_app(99)==false&&persist_loaded()&&persist_saved_mode()==1);
+ {int act=persist_sequence()%2?0:1;uint8_t *hp=flash+act*SAVE_BANK_BYTES;
+  assert(hp[36]==0x6D&&hp[37]==1&&hp[38]==0xFE);
+  // A header from older firmware (spare bytes erased) loads as Both.
+  hp[36]=hp[37]=hp[38]=0xFF;reboot();assert(persist_loaded()&&persist_saved_mode()==0);
+  // A damaged mode byte is ignored rather than trusted.
+  hp[36]=0x6D;hp[37]=2;hp[38]=0x00;reboot();assert(persist_loaded()&&persist_saved_mode()==0);}
+ cur_mode=0;
+ printf("PASS journal: %d power-cut boundaries, both bank directions, CRC fallback, program failure, resume abort, mixed-payload rejection, timeout and the saved instrument mode.\n",cuts);
  return 0;
 }

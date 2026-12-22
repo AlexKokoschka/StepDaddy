@@ -59,10 +59,9 @@ static void handle_midi_in(void) {
   while (tud_midi_available() && tud_midi_packet_read(pkt)) {
     if (pkt[1] >= 0xF0) {
       if(pkt[1]==0xFA||pkt[1]==0xFB||pkt[1]==0xFC||pkt[1]==0xF2)persist_activity();
-      bro_system(pkt[1]);
-      ui_midi_system(pkt[1], pkt[2], pkt[3]);
+      merged_midi_system(pkt[1], pkt[2], pkt[3]);
     }   // clock, start/stop, song position
-    else {persist_activity();ui_midi_in(pkt[1] & 0xF0, pkt[1] & 0x0F, pkt[2], pkt[3]);}
+    else {persist_activity();merged_midi_in(pkt[1] & 0xF0, pkt[1] & 0x0F, pkt[2], pkt[3]);}
   }
 }
 
@@ -109,6 +108,7 @@ int main(void) {
   ui_init();
   merged_init();
   persist_init();
+  merged_boot_mode(panel_scan_raw());   // hold pad 1/2/3 at power-up to choose
   tud_init(0);
 
   uint32_t next_ms = to_ms_since_boot(get_absolute_time());

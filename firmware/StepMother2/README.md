@@ -1,4 +1,4 @@
-# Step Mother (USB-C) and Step Sister (RP2040) firmware 1.4.0
+# Step Mother (USB-C) and Step Sister (RP2040) firmware 1.5.0
 
 StepBro and Yummy Gummy in one firmware, for the Step Mother (USB-C) and the
 Step Sister (RP2040, 200 MHz, 48 kHz USB audio). The Step Sister is the same

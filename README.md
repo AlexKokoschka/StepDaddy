@@ -46,6 +46,13 @@ updates all three boards.
 Step Mothers and Step Sisters are handmade in small batches in Lausanne,
 Switzerland: **[stepmother-sequencer.com](https://stepmother-sequencer.com)**.
 
+## Choose your instrument
+
+Hold a pad while plugging in USB to choose what the board is:
+**pad 1** StepBro only, **pad 2** Yummy Gummy only, **pad 3** both (the
+default). The pad blinks three times to confirm. The board remembers the
+choice until you hold another pad (firmware 1.5.0 and later).
+
 ## Download and install
 
 Get StepDaddy for macOS or Windows from the [Releases](../../releases) page

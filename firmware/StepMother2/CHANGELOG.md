@@ -1,3 +1,25 @@
+# 1.5.0
+
+- **Three instruments in one: choose at power-up.** Hold a pad while plugging
+  in USB:
+  - **pad 1: StepBro only.** The panel stays on StepBro. Yummy Gummy is
+    silent: it ignores incoming MIDI and the host transport, and the level
+    switch (Glide + Wave + Play; Shift + Bank + Play on older panels) does
+    nothing.
+  - **pad 2: Yummy Gummy only.** The panel stays on the synth. StepBro is idle
+    and sends no notes, and the level switch does nothing.
+  - **pad 3: both**, exactly as before, with the level switch going
+    between them.
+
+  The chosen pad blinks three times; let go of it and play. The choice is
+  remembered with your patterns, so the board starts in the same mode until
+  you hold another pad. Plugging in with no pad held keeps the last mode;
+  a new board starts with both.
+- The mode is stored in spare bytes of the save header that older firmware
+  never reads, so saves load both ways: going back to 1.4.0 keeps every
+  pattern and simply starts with both engines again.
+- Patterns and settings from 1.4.0 load as they are, in every mode.
+
 # 1.4.0
 
 - **Step Sister support.** The Step Sister, the USB-C Step Mother's board on
