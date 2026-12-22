@@ -132,8 +132,13 @@ h1 { font-family: var(--display); font-size: clamp(30px, 4.2vw, 44px); line-heig
       <button id="m-mother" aria-pressed="true">Step Mother</button>
       <button id="m-sister" aria-pressed="false">Step Sister</button>
     </div>
+    <div class="seg" role="group" aria-label="Instrument" title="On the device, hold pad 3 (both), 1 (StepBro) or 2 (Yummy Gummy) while plugging in USB. The board remembers it.">
+      <button id="i-0" aria-pressed="true">Both</button>
+      <button id="i-1" aria-pressed="false">StepBro</button>
+      <button id="i-2" aria-pressed="false">Yummy</button>
+    </div>
     <button id="play" class="btn primary" aria-pressed="false"><span id="play-icon" aria-hidden="true">▶</span> <span id="play-label">Play</span></button>
-    <span class="tempo">120 BPM · stands in for your music software's Play button</span>
+    <span class="tempo" title="Play stands in for your music software's Play button.">120 BPM</span>
     <button id="labels" class="btn" aria-pressed="true" title="Names on the pads where the panel has none: drum sounds, notes and the Function page parameters.">Pad labels</button>
     <button id="latch" class="btn" aria-pressed="false" title="Tap a key to hold it down, tap again to let go. Handy for key combinations on a phone or with a mouse.">Hold keys</button>
   </div>
@@ -355,7 +360,7 @@ const NAMES = {
 const YUMMY_NOTE_PADS = ['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B','C','Scale','Octave down','Octave up'];
 const BRO_SOUNDS = ['Kick','Rim','Snare','Clap','Snare 2','Low tom','Closed hat','Tom','Pedal hat','Mid tom','Open hat','Tom','High tom','Crash','High tom','Ride'];
 
-let model = 'mother', node = null, ctx = null, state = { leds: new Array(20).fill(0), yummy: 0, page: 1, broNote: 1, broSound: 0, rec: 0 };
+let model = 'mother', instrument = 0, node = null, ctx = null, state = { leds: new Array(20).fill(0), yummy: 0, page: 1, broNote: 1, broSound: 0, rec: 0 };
 let latch = false, playing = false, knobVal = 2048;
 const held = new Set(), keyEls = {}, glowEls = {};
 let tagEls = {}; const tagTimers = {};
@@ -547,13 +552,15 @@ function keyToken(name) {
   return `<span class="k">${icon}${name}</span>`;
 }
 let nowFor = '';
+// Lines about the StepBro/Yummy switch, hidden when only one instrument is on.
+const SWITCH_LINE = /switch to Yummy|back to StepBro|switch to StepBro|\{(Bank|Wave)\} and \{Play\}|\{Bank\}, and \{Play\}/;
 function renderNow() {
   const key = hintKey();
   const h = HINTS[key]; if (!h) return;
   const title = h.title.replace('$sound', BRO_SOUNDS[state.broSound] || 'the selected sound').replace('$fn', FN_NAMES[state.fn] || 'Cutoff');
-  const sig = key + title + model;
+  const sig = key + title + model + instrument;
   if (sig === nowFor) return; nowFor = sig;
-  const items = h.items.map((t) => {
+  const items = h.items.filter((t) => instrument === 0 || !SWITCH_LINE.test(t)).map((t) => {
     const ks = [...t.matchAll(/\{(\w+)\}/g)].map((m) => KEY_BY_NAME[m[1]]).filter((k) => k !== undefined);
     const html = t.replace(/\{(\w+)\}/g, (a, n) => keyToken(n));
     return `<li${ks.length ? ` data-keys="${ks.join(',')}"` : ''}>${html}</li>`;
@@ -570,7 +577,7 @@ function renderNow() {
 }
 function renderGuide() {
   const which = state.yummy ? 'yummy' : 'bro';
-  if (guideFor === which + model) return; guideFor = which + model;
+  if (guideFor === which + model + instrument) return; guideFor = which + model + instrument;
   const g = document.getElementById('guide');
   g.innerHTML = withIcons(which === 'bro' ? `
     <h2><i></i>StepBro</h2>
@@ -617,6 +624,10 @@ function renderGuide() {
       <dt>Function</dt><dd>Sound settings.</dd>
       <dt>Play</dt><dd>Mute and unmute.</dd>
     </dl></div></div>`);
+  if (instrument !== 0) {
+    for (const li of g.querySelectorAll('li')) if (/to switch to Yummy Gummy|to go back to StepBro/.test(li.textContent)) li.remove();
+    g.insertAdjacentHTML('beforeend', `<p class="note">${instrument === 1 ? 'StepBro only: Yummy Gummy is switched off.' : 'Yummy Gummy only: StepBro is switched off.'} On the device, hold pad ${instrument} while plugging in USB to start this way; pad 3 brings both back. The board remembers the choice.</p>`);
+  }
   if (model === 'sister') g.insertAdjacentHTML('beforeend', '<p class="note">The Step Sister\'s keys have no symbols: press one and its name appears above it.</p>');
   g.insertAdjacentHTML('beforeend', '<p class="note">Real hardware follows the tempo of your music software. Here, the Play button above plays that part.</p>');
 }
@@ -646,6 +657,7 @@ function start() {
       node.port.postMessage({ type: 'module', module: mod, bytes });
     });
     node.port.postMessage({ type: 'knob', value: knobVal });
+    if (instrument) node.port.postMessage({ type: 'mode', mode: instrument });
     await ctx.resume();
     document.getElementById('plug').hidden = true;
   })().catch((err) => {
@@ -657,6 +669,14 @@ function start() {
 }
 
 document.getElementById('plug-btn').addEventListener('click', start);
+for (const i of [0, 1, 2]) document.getElementById('i-' + i).addEventListener('click', async () => {
+  if (instrument === i) return;
+  instrument = i;
+  for (const j of [0, 1, 2]) document.getElementById('i-' + j).setAttribute('aria-pressed', String(i === j));
+  await start();
+  send({ type: 'mode', mode: i });
+  nowFor = ''; guideFor = ''; paint();
+});
 document.getElementById('play').addEventListener('click', async () => {
   await start();
   playing = !playing;

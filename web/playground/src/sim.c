@@ -72,7 +72,11 @@ EXPORT(sim_key) void sim_key(int k,int down) {
 }
 EXPORT(sim_knob) void sim_knob(int x) {knob=(uint16_t)(x<0?0:x>4095?4095:x);}
 // Host transport: 0xFA start, 0xF8 clock (24 per beat), 0xFC stop.
-EXPORT(sim_system) void sim_system(int status) {bro_system((uint8_t)status);ui_midi_system((uint8_t)status,0,0);}
+EXPORT(sim_system) void sim_system(int status) {merged_midi_system((uint8_t)status,0,0);}
+// Instrument mode (1.5.0): 0 both, 1 StepBro only, 2 Yummy only. The device
+// takes it from the pad held at power-up; the page switches it directly.
+EXPORT(sim_mode) void sim_mode(int m) {merged_set_mode((uint8_t)m);}
+EXPORT(sim_get_mode) int sim_get_mode(void) {return merged_mode();}
 // One millisecond: the firmware's 1 ms tasks, then 48 samples of Yummy (48 kHz).
 EXPORT(sim_tick) int16_t *sim_tick(void) {
   test_now_us+=1000;merged_task_fast();merged_task_1ms();
