@@ -1,3 +1,11 @@
+# 1.5.1
+
+- **Yummy-only mode (pad 2 at power-up) no longer blinks the Wave/Bank LED.**
+  The slow blink tells the two levels apart when both instruments are on; with
+  Yummy alone there is nothing to tell apart, so the LED now shows the
+  waveform (lit for square) as on the Yummy level, and Play keeps its beat
+  pulse. Both-instrument mode is unchanged.
+
 # 1.5.0
 
 - **Three instruments in one: choose at power-up.** Hold a pad while plugging

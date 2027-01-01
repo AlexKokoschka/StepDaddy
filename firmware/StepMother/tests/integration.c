@@ -672,6 +672,8 @@ int main(void) {
   raw_keys=1u<<pad_key(1);merged_boot_mode(raw_keys);wait_ms(1300);raw_keys=0;rel|=1u<<pad_key(1);wait_ms(200);
   assert(merged_mode()==MERGED_MODE_YUMMY&&test_yummy_active()&&!audio_muted_test);
   chord(KEY_GLIDE,KEY_WAVE,KEY_PLAY);assert(test_yummy_active());
+  // 1.5.1: no level blink on Wave in Yummy-only mode (nothing to tell apart).
+  {int first=led[LED_WAVE],same=1;for(int i=0;i<1500;i++){tick();if(led[LED_WAVE]!=first)same=0;}assert(same);}
   {int before=midi_note_count[0];merged_midi_system(0xFA,0,0);MCLOCKS(48);
    assert(test_yummy_playing()&&midi_note_count[0]==before);merged_midi_system(0xFC,0,0);wait_ms(50);}
   {int heard=audio_note_count;merged_midi_in(0x90,1,60,100);wait_ms(20);merged_midi_in(0x80,1,60,0);wait_ms(20);assert(audio_note_count>heard);}
@@ -682,7 +684,9 @@ int main(void) {
   // Pad 3: both, as before. The chord switches again.
   raw_keys=1u<<pad_key(2);merged_boot_mode(raw_keys);wait_ms(1300);raw_keys=0;rel|=1u<<pad_key(2);wait_ms(200);
   assert(merged_mode()==MERGED_MODE_BOTH&&!test_yummy_active()&&!audio_muted_test);
-  chord(KEY_GLIDE,KEY_WAVE,KEY_PLAY);assert(test_yummy_active());chord(KEY_GLIDE,KEY_WAVE,KEY_PLAY);assert(!test_yummy_active());
+  chord(KEY_GLIDE,KEY_WAVE,KEY_PLAY);assert(test_yummy_active());
+  {int on=0,off=0;for(int i=0;i<1500;i++){tick();if(led[LED_WAVE])on++;else off++;}assert(on>300&&off>300);}   // both: the level blink stays
+  chord(KEY_GLIDE,KEY_WAVE,KEY_PLAY);assert(!test_yummy_active());
   #undef MCLOCKS
  }
  printf("PASS integration: StepBro note/step/velocity, both transports, six chord orders, four-note audition, hold cleanup, background playback, local Play, chains, Pattern + knob inert, Mute + knob gate length, beat-quantised local restart in DAW time, knob density, recorded rolls, Yummy automation, Drive/Mix pickup, actual v0.2.3 save import, metadata upgrade and Drive retention, Yummy MIDI/audio mutes from Shift+Mute, MIDI out off by default (older saves too), scale-following melodies, Yummy MIDI channel / out / lead pads, USB-only clock, 1 ms Yummy lead with old-save conversion, save-blocker diagnostics, all-notes-off, 1.2.0 LEDs and record playheads, Note-mode velocity knob with pickup and step scaling, roll velocity on the knob (also recorded), Yummy chain entry by double-tapping Pattern, step note edits reach C1..C4 from any knob position, StepBro loop window, loop range light, loop pads under Mute, velocity knob on the loudest hit with a dead band, step-edit dead band, silent saves, instrument modes (StepBro only, Yummy only, both) chosen at power-up and saved.\n");
