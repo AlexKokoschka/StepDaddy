@@ -396,13 +396,13 @@ int main(void) {
   // StepBro, not armed: no playhead on the dark pads.
   system_msg(0xFA);
   for(int i=0;i<40;i++){clocks(1);int ph=test_bro_last_step()%16;
-   if(ph!=test_bro_selected_pad())assert(led[ph]==0);}
+   if(ph!=test_bro_selected_pad())assert(led[ph]==0||led[ph]==255);}   // dark, or a sound flashing (1.5.2)
   // Armed: the playhead runs, brighter on pad 1.
   wait_ms(450);tap(KEY_NOTE);tap(KEY_NOTE);assert(test_bro_recording());
   {int seen0=0,seen=0;
    for(int i=0;i<6*20;i++){clocks(1);int ph=test_bro_last_step()%16;
     // LEDs refresh on their own schedule: the lit pad is this step or the one before.
-    int lit=-1,n=0;for(int k=0;k<16;k++)if(k!=test_bro_selected_pad()&&led[k]){lit=k;n++;}
+    int lit=-1,n=0;for(int k=0;k<16;k++)if(k!=test_bro_selected_pad()&&led[k]&&led[k]!=255){lit=k;n++;}   // 255: a sound flashing (1.5.2)
     if(n==0)continue;                                  // the step is on the selected pad
     assert(n==1&&(lit==ph||lit==(ph+15)%16));assert(led[lit]==(lit==0?90:30));
     if(lit==0)seen0=1;else seen=1;}
@@ -724,6 +724,27 @@ int main(void) {
   test_yummy_auto_clear();memcpy(seq_patterns,keep,sizeof(keep));
   {uint8_t z[16];for(int i=0;i<16;i++)z[i]=(uint8_t)(1<<4|9);ui_keys_apply(z);}test_yummy_select(0);
  }
- printf("PASS integration: StepBro note/step/velocity, both transports, six chord orders, four-note audition, hold cleanup, background playback, local Play, chains, Pattern + knob inert, Mute + knob gate length, beat-quantised local restart in DAW time, knob density, recorded rolls, Yummy automation, Drive/Mix pickup, actual v0.2.3 save import, metadata upgrade and Drive retention, Yummy MIDI/audio mutes from Shift+Mute, MIDI out off by default (older saves too), scale-following melodies, Yummy MIDI channel / out / lead pads, USB-only clock, 1 ms Yummy lead with old-save conversion, save-blocker diagnostics, all-notes-off, 1.2.0 LEDs and record playheads, Note-mode velocity knob with pickup and step scaling, roll velocity on the knob (also recorded), Yummy chain entry by double-tapping Pattern, step note edits reach C1..C4 from any knob position, StepBro loop window, loop range light, loop pads under Mute, velocity knob on the loudest hit with a dead band, step-edit dead band, silent saves, instrument modes (StepBro only, Yummy only, both) chosen at power-up and saved, per-pattern Yummy scale and root, knob base values for patterns without a recording.\n");
+ // 1.5.2: in Note mode every sound's pad flashes when it plays, not only the
+ // selected one; a muted sound stays dark.
+ {extern void test_bro_seed(int,int,int,int),test_bro_clear(int);
+  extern int test_bro_grid_note(void),test_bro_selected_pad(void),test_bro_muted(int);
+  system_msg(0xFC);wait_ms(50);
+  int sl=test_bro_active_slot();test_bro_clear(sl);
+  for(int k=0;k<16;k+=4)test_bro_seed(sl,0,k,100);                  // pad 1: four on the floor
+  test_bro_seed(sl,1,4,100);test_bro_seed(sl,1,12,100);             // pad 2: 2 and 4
+  test_bro_seed(sl,3,2,100);                                        // pad 4: muted below
+  if(test_yummy_active())chord(KEY_GLIDE,KEY_WAVE,KEY_PLAY);
+  if(!test_bro_grid_note()){tap(KEY_NOTE);wait_ms(450);}
+  tap(pad_key(2));wait_ms(300);                                     // pad 3 selected, empty
+  key(KEY_ACCENT,1);wait_ms(20);tap(pad_key(3));key(KEY_ACCENT,0);wait_ms(50);
+  tap(pad_key(2));wait_ms(300);                                     // Mute + pad selects too: back to pad 3
+  assert(test_bro_grid_note()&&test_bro_selected_pad()==2&&test_bro_muted(3));
+  int f0=0,f1=0,f3=0;system_msg(0xFA);
+  for(int c=0;c<96;c++){system_msg(0xF8);for(int m=0;m<21;m++){tick();if(led[0]==255)f0++;if(led[1]==255)f1++;if(led[3]==255)f3++;}}
+  system_msg(0xFC);wait_ms(50);
+  assert(f0>0&&f1>0&&f0>f1&&f3==0);
+  key(KEY_ACCENT,1);wait_ms(20);tap(pad_key(3));key(KEY_ACCENT,0);wait_ms(50);test_bro_clear(sl);
+ }
+ printf("PASS integration: StepBro note/step/velocity, both transports, six chord orders, four-note audition, hold cleanup, background playback, local Play, chains, Pattern + knob inert, Mute + knob gate length, beat-quantised local restart in DAW time, knob density, recorded rolls, Yummy automation, Drive/Mix pickup, actual v0.2.3 save import, metadata upgrade and Drive retention, Yummy MIDI/audio mutes from Shift+Mute, MIDI out off by default (older saves too), scale-following melodies, Yummy MIDI channel / out / lead pads, USB-only clock, 1 ms Yummy lead with old-save conversion, save-blocker diagnostics, all-notes-off, 1.2.0 LEDs and record playheads, Note-mode velocity knob with pickup and step scaling, roll velocity on the knob (also recorded), Yummy chain entry by double-tapping Pattern, step note edits reach C1..C4 from any knob position, StepBro loop window, loop range light, loop pads under Mute, velocity knob on the loudest hit with a dead band, step-edit dead band, silent saves, instrument modes (StepBro only, Yummy only, both) chosen at power-up and saved, per-pattern Yummy scale and root, knob base values for patterns without a recording, Note mode flashes for every sound.\n");
  return 0;
 }

@@ -1,3 +1,12 @@
+# 1.5.2
+
+- **StepBro: every sound flashes in Note mode when it plays.** Previously only
+  the selected sound's pad flashed with the pattern. Now each pad flashes on
+  its sound's hits, so you can see at a glance which sounds are programmed and
+  where they fall, without pressing and guessing. The selected sound keeps its
+  steady velocity glow; muted sounds stay dim and do not flash. Pattern mode
+  is unchanged.
+
 # 1.5.1
 
 - **Yummy-only mode (pad 2 at power-up) no longer blinks the Wave/Bank LED.**
