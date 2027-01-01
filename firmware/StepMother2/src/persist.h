@@ -36,6 +36,9 @@ void persist_init(void);
 // firmware never reads, so saves stay compatible both ways.
 uint8_t persist_saved_mode(void);
 uint8_t persist_mode_current(void);
+// 1.5.1: per-pattern Yummy keys (in ui.c), saved the same way.
+void ui_keys_code(uint8_t k[16]);
+bool ui_keys_apply(const uint8_t k[16]);
 void persist_activity(void);
 void persist_task(void);
 bool persist_busy(void);

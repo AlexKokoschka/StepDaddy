@@ -1,3 +1,4 @@
+#include <math.h>
 #include <assert.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -325,7 +326,8 @@ int main(void) {
  {extern void test_yummy_set_scale(int);extern int test_yummy_scale(void),test_yummy_root(void);
   seq_pattern_t keep[SEQ_PATTERNS];memcpy(keep,seq_patterns,sizeof(keep));
   test_yummy_set_scale(1);                          // natural minor
-  seq_pattern_t *q=&seq_patterns[3];q->poly=1;q->transpose=0;
+  extern int test_yummy_edit_slot(void);
+  seq_pattern_t *q=&seq_patterns[test_yummy_edit_slot()];q->poly=1;q->transpose=0;   // 1.5.1: the edited pattern
   int r=test_yummy_root();
   uint8_t mel[4]={(uint8_t)(48+r),(uint8_t)(51+r),(uint8_t)(55+r),(uint8_t)(58+r)};   // 1, b3, 5, b7
   for(int i=0;i<4;i++){q->steps[i].on=1;seq_step_set(q,&q->steps[i],&mel[i],1);}
@@ -689,6 +691,39 @@ int main(void) {
   chord(KEY_GLIDE,KEY_WAVE,KEY_PLAY);assert(!test_yummy_active());
   #undef MCLOCKS
  }
- printf("PASS integration: StepBro note/step/velocity, both transports, six chord orders, four-note audition, hold cleanup, background playback, local Play, chains, Pattern + knob inert, Mute + knob gate length, beat-quantised local restart in DAW time, knob density, recorded rolls, Yummy automation, Drive/Mix pickup, actual v0.2.3 save import, metadata upgrade and Drive retention, Yummy MIDI/audio mutes from Shift+Mute, MIDI out off by default (older saves too), scale-following melodies, Yummy MIDI channel / out / lead pads, USB-only clock, 1 ms Yummy lead with old-save conversion, save-blocker diagnostics, all-notes-off, 1.2.0 LEDs and record playheads, Note-mode velocity knob with pickup and step scaling, roll velocity on the knob (also recorded), Yummy chain entry by double-tapping Pattern, step note edits reach C1..C4 from any knob position, StepBro loop window, loop range light, loop pads under Mute, velocity knob on the loudest hit with a dead band, step-edit dead band, silent saves, instrument modes (StepBro only, Yummy only, both) chosen at power-up and saved.\n");
+ // 1.5.1: scale and root belong to each Yummy pattern; knobs without a
+ // recording in the playing pattern return to where they were set by hand.
+ {extern void test_yummy_select(int),test_yummy_set_root(int),test_yummy_set_scale(int),test_yummy_auto_put(int,int,int,int),test_yummy_auto_clear(void),test_yummy_turn_cutoff(float);
+  extern int test_yummy_pat_scale(int),test_yummy_pat_root(int),test_yummy_shift(int),test_yummy_scale(void),test_yummy_root(void),test_yummy_playing(void),test_yummy_cur(void);
+  extern float test_yummy_cutoff(void);
+  system_msg(0xFC);wait_ms(50);
+  seq_pattern_t keep[SEQ_PATTERNS];memcpy(keep,seq_patterns,sizeof(keep));
+  for(int sl=1;sl<=2;sl++){test_yummy_select(sl);test_yummy_set_scale(1);test_yummy_set_root(9);seq_patterns[sl].length=16;seq_patterns[sl].transpose=0;}
+  seq_pattern_t *p2=&seq_patterns[2];uint8_t n2=57,got[4];p2->steps[0].on=1;seq_step_set(p2,&p2->steps[0],&n2,1);
+  test_yummy_select(1);test_yummy_set_scale(2);test_yummy_set_root(4);      // pattern 1: E major
+  assert(test_yummy_pat_scale(1)==2&&test_yummy_pat_root(1)==4&&test_yummy_shift(1)==seq_shift_for_root(4));
+  assert(test_yummy_pat_scale(2)==1&&test_yummy_pat_root(2)==9&&test_yummy_shift(2)==seq_shift_for_root(9));
+  assert(seq_step_get(p2,&p2->steps[0],got)==1&&got[0]==57);                 // pattern 2 sounds as written
+  test_yummy_select(2);wait_ms(20);assert(test_yummy_scale()==1&&test_yummy_root()==9);
+  test_yummy_select(1);wait_ms(20);assert(test_yummy_scale()==2&&test_yummy_root()==4);
+  {uint8_t k[16];ui_keys_code(k);assert(k[1]==(2<<4|4)&&k[2]==(1<<4|9));
+   uint8_t z[16];for(int i=0;i<16;i++)z[i]=(uint8_t)(1<<4|9);assert(ui_keys_apply(z)&&test_yummy_root()==9);
+   assert(ui_keys_apply(k)&&test_yummy_pat_root(1)==4);
+   uint8_t bad[16];memcpy(bad,k,16);bad[3]=0xFC;assert(!ui_keys_apply(bad)&&test_yummy_pat_root(1)==4);}
+  // Knob base: pattern 1 has a cutoff take (0.9), pattern 2 none (hand: 0.3).
+  test_yummy_auto_clear();test_yummy_turn_cutoff(0.3f);wait_ms(20);
+  for(int st=0;st<16;st++)test_yummy_auto_put(1,0,st,229);
+  test_yummy_select(1);system_msg(0xFA);clocks(110);   // the hand turn holds until the loop
+  assert(test_yummy_playing()&&test_yummy_cur()==1&&test_yummy_cutoff()>0.85f);
+  test_yummy_select(2);clocks(100);assert(test_yummy_cur()==2&&fabsf(test_yummy_cutoff()-0.3f)<0.01f);
+  test_yummy_turn_cutoff(0.5f);clocks(10);                                    // a hand change in pattern 2
+  test_yummy_select(1);clocks(96);assert(test_yummy_cur()==1&&test_yummy_cutoff()>0.85f);
+  test_yummy_select(2);clocks(96);assert(test_yummy_cur()==2&&fabsf(test_yummy_cutoff()-0.5f)<0.01f);
+  test_yummy_select(1);clocks(96);assert(test_yummy_cutoff()>0.85f);
+  system_msg(0xFC);wait_ms(50);assert(fabsf(test_yummy_cutoff()-0.5f)<0.01f); // stopped: the hand setting
+  test_yummy_auto_clear();memcpy(seq_patterns,keep,sizeof(keep));
+  {uint8_t z[16];for(int i=0;i<16;i++)z[i]=(uint8_t)(1<<4|9);ui_keys_apply(z);}test_yummy_select(0);
+ }
+ printf("PASS integration: StepBro note/step/velocity, both transports, six chord orders, four-note audition, hold cleanup, background playback, local Play, chains, Pattern + knob inert, Mute + knob gate length, beat-quantised local restart in DAW time, knob density, recorded rolls, Yummy automation, Drive/Mix pickup, actual v0.2.3 save import, metadata upgrade and Drive retention, Yummy MIDI/audio mutes from Shift+Mute, MIDI out off by default (older saves too), scale-following melodies, Yummy MIDI channel / out / lead pads, USB-only clock, 1 ms Yummy lead with old-save conversion, save-blocker diagnostics, all-notes-off, 1.2.0 LEDs and record playheads, Note-mode velocity knob with pickup and step scaling, roll velocity on the knob (also recorded), Yummy chain entry by double-tapping Pattern, step note edits reach C1..C4 from any knob position, StepBro loop window, loop range light, loop pads under Mute, velocity knob on the loudest hit with a dead band, step-edit dead band, silent saves, instrument modes (StepBro only, Yummy only, both) chosen at power-up and saved, per-pattern Yummy scale and root, knob base values for patterns without a recording.\n");
  return 0;
 }

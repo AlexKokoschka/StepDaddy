@@ -11,6 +11,9 @@ static int pending;
 static bool direct,ready=true,ignore_program,stuck;
 static uint8_t lead=8,cur_mode;
 uint8_t persist_mode_current(void){return cur_mode;}
+static uint8_t cur_keys[16],applied_keys[16];static int keys_applied;
+void ui_keys_code(uint8_t k[16]){memcpy(k,cur_keys,16);}
+bool ui_keys_apply(const uint8_t k[16]){memcpy(applied_keys,k,16);memcpy(cur_keys,k,16);keys_applied++;return true;}
 uint32_t bro_store_size(void){return B;}
 uint32_t ui_store_size(void){return U;}
 void bro_store_read(uint32_t off,void *dst,uint32_t n){assert(off+n<=B);memcpy(dst,bro+off,n);}
@@ -112,6 +115,18 @@ int main(void){
   // A damaged mode byte is ignored rather than trusted.
   hp[36]=0x6D;hp[37]=2;hp[38]=0x00;reboot();assert(persist_loaded()&&persist_saved_mode()==0);}
  cur_mode=0;
+ // 1.5.1 per-pattern keys: a key change alone is saved and comes back; a
+ // header from 1.5.0 (no keys) leaves the keys as the payload set them.
+ memcpy(flash,baseline,sizeof(flash));reboot();app(4);
+ for(int i=0;i<16;i++)cur_keys[i]=(uint8_t)((i%6)<<4|(i%12));
+ persist_activity();now+=SAVE_QUIET_MS+1;finish();
+ {uint8_t want[16];memcpy(want,cur_keys,16);memset(cur_keys,0,16);keys_applied=0;
+  reboot();assert(keys_applied==1&&!memcmp(applied_keys,want,16));
+  int act=persist_sequence()%2?0:1;uint8_t *hp=flash+act*SAVE_BANK_BYTES;
+  assert(hp[40]==0x4B);
+  hp[41]^=1;keys_applied=0;reboot();assert(keys_applied==0);          // damaged: ignored
+  hp[41]^=1;memset(hp+40,0xFF,18);keys_applied=0;reboot();assert(persist_loaded()&&keys_applied==0);}
+ memset(cur_keys,0,16);
  printf("PASS journal: %d power-cut boundaries, both bank directions, CRC fallback, program failure, resume abort, mixed-payload rejection, timeout and the saved instrument mode.\n",cuts);
  return 0;
 }

@@ -16,4 +16,8 @@ void ui_status(bool usb_mounted, bool streaming, bool crashed, uint32_t underrun
 // provided by main.c
 void midi_send(uint8_t status, uint8_t d1, uint8_t d2);
 
+// 1.5.1: per-pattern keys, one byte each: scale << 4 | root.
+void ui_keys_code(uint8_t k[16]);
+bool ui_keys_apply(const uint8_t k[16]);
+
 #endif

@@ -20,3 +20,17 @@ saves again, it drops the Drive extension; the new build then defaults Drive to
 50%. Unknown extension tags are rejected before changing either engine.
 Compatibility applies to the combined merged save format, not standalone saves.
 
+
+## Header extensions (1.5.0, 1.5.1)
+
+Spare bytes of the save header page, after the 36-byte header, carry data
+that older firmware never reads (the header CRC covers bytes 0..31 only):
+
+| Bytes | Since | Content |
+|---|---|---|
+| 36..38 | 1.5.0 | Instrument mode: 0x6D, mode (0 both, 1 StepBro, 2 Yummy), inverted mode |
+| 40..57 | 1.5.1 | Yummy keys: 0x4B, 16 bytes (scale << 4 \| root, one per pattern), check byte (0xA5 + sum) |
+
+A missing or damaged extension is ignored: the board starts with both
+instruments, and every Yummy pattern takes the key saved in the payload.
+Older firmware rewrites the page with these bytes erased.

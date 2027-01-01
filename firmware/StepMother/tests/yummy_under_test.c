@@ -34,3 +34,14 @@ int test_yummy_chain_at(int i){return ui_chain[i];}
 int test_yummy_edit_slot(void){return edit_slot;}
 int test_yummy_chain_entry(void){return chain_entry;}
 int test_yummy_step_pitch(int st){uint8_t n[SEQ_MAX_NOTES];int c=seq_step_get(pat(),&pat()->steps[st],n);return c?n[0]:-1;}
+// 1.5.1
+void test_yummy_select(int slot){edit_slot=(uint8_t)slot;seq_pattern_next=edit_slot;key_sync();}
+void test_yummy_set_root(int r){set_root(r);}
+int test_yummy_pat_scale(int slot){return pat_scale[slot];}
+int test_yummy_pat_root(int slot){return pat_root[slot];}
+int test_yummy_shift(int slot){return seq_key_shifts[slot];}
+void test_yummy_auto_put(int slot,int a,int st,int v){autom[slot][a][st]=(uint8_t)v;}
+void test_yummy_auto_clear(void){memset(autom,AUTO_NONE,sizeof(autom));}
+float test_yummy_cutoff(void){return params.cutoff;}
+void test_yummy_turn_cutoff(float v){knob_set(FP_CUTOFF,v);}
+int test_yummy_cur(void){return seq_pattern_cur;}
