@@ -24,3 +24,4 @@ int test_bro_held_live(int v){return bro::voiceHeldLive[0][v];}
 int test_bro_loop_mask(void){return bro::loopPadsMask;}
 void test_bro_seed(int slot,int voice,int step,int vel) {bro::state.slots[slot].steps[voice][step]=vel;bro::recalcHasContent(slot);bro::recalcLoopLength();}
 }
+extern "C" int test_bro_muted(int v){return bro::mutedVoice[bro::activeSlot[0]][v];}

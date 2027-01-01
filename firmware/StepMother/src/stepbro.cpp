@@ -2900,10 +2900,10 @@ void refreshLeds() {
       // v26.5: a pad held in note repeat stays lit and goes full on each hit,
       // so the repeat is visible even on a voice that is not the selected one.
       if (repeatVoiceForPad[i] >= 0) brightness = LED_VEL_MAX;
-      if (voiceFlashUntil[currentStream][voice] > now &&
-          (voice == lastSelectedVoice[currentStream] || repeatVoiceForPad[i] >= 0)) {
-        brightness = LED_FULL;
-      }
+      // 1.5.2: every sound flashes when it plays, not only the selected one,
+      // so the grid shows which sounds are programmed and where they hit.
+      // (Muted or thinned-out hits never fire, so they never flash.)
+      if (voiceFlashUntil[currentStream][voice] > now) brightness = LED_FULL;
       // 1.2.0: record armed and playing: the playhead runs through the grid
       // (pad 1 brighter at the start of each bar) so you can see where the bar
       // starts. Only on pads that are otherwise dark: sounds stay readable.
