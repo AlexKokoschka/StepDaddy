@@ -18,6 +18,22 @@ static uint32_t successes,errors,aborts;
 static uint8_t saved_mode;
 #define MODE_TAG 0x6Du
 #define MODE_AT 36u
+// 1.5.1: per-pattern keys (ui_keys_code) in the next spare bytes: tag, 16
+// bytes, check. Older firmware never reads them; a save without them loads
+// with every pattern in the saved key.
+#define KEYS_TAG 0x4Bu
+#define KEYS_AT 40u
+static uint8_t saved_keys[16];
+static bool header_keys(const uint8_t *hp, uint8_t k[16]) {
+ if(hp[KEYS_AT]!=KEYS_TAG) return false;
+ uint8_t c=0xA5; for(int i=0;i<16;i++){k[i]=hp[KEYS_AT+1+i];c=(uint8_t)(c+k[i]);}
+ return hp[KEYS_AT+17]==c;
+}
+static void load_keys(int bank) {
+ uint8_t k[16];
+ if(header_keys(save_hw_read(SAVE_FLASH_START+(uint32_t)bank*SAVE_BANK_BYTES),k)) ui_keys_apply(k);
+ ui_keys_code(saved_keys);
+}
 static uint8_t header_mode(const uint8_t *hp) {
  return hp[MODE_AT]==MODE_TAG && hp[MODE_AT+2]==(uint8_t)~hp[MODE_AT+1] && hp[MODE_AT+1]<=2 ? hp[MODE_AT+1] : 0;
 }
@@ -76,8 +92,8 @@ void persist_init(void) {
  header_t a,b;bool av=bank_valid(0,&a),bv=bank_valid(1,&b);
  int first=av&&bv?((int32_t)(b.sequence-a.sequence)>0?1:0):(av?0:bv?1:-1);
  if(first>=0) {
-  if(apply_bank(first)) {active=first;saved_mode=header_mode(save_hw_read(SAVE_FLASH_START+(uint32_t)first*SAVE_BANK_BYTES));sequence=first?b.sequence:a.sequence;saved_crc=first?b.crc:a.crc;loaded=have_crc=true;}
-  else if(av&&bv&&apply_bank(1-first)) {active=1-first;saved_mode=header_mode(save_hw_read(SAVE_FLASH_START+(uint32_t)active*SAVE_BANK_BYTES));sequence=active?b.sequence:a.sequence;saved_crc=active?b.crc:a.crc;loaded=have_crc=true;errors++;}
+  if(apply_bank(first)) {active=first;saved_mode=header_mode(save_hw_read(SAVE_FLASH_START+(uint32_t)first*SAVE_BANK_BYTES));load_keys(first);sequence=first?b.sequence:a.sequence;saved_crc=first?b.crc:a.crc;loaded=have_crc=true;}
+  else if(av&&bv&&apply_bank(1-first)) {active=1-first;saved_mode=header_mode(save_hw_read(SAVE_FLASH_START+(uint32_t)active*SAVE_BANK_BYTES));load_keys(active);sequence=active?b.sequence:a.sequence;saved_crc=active?b.crc:a.crc;loaded=have_crc=true;errors++;}
   else errors++;
  }
 }
@@ -116,7 +132,8 @@ void persist_task(void) {
   payload(cursor,page,n);running_crc=persist_crc(running_crc,page,n);cursor+=n;
   if(cursor==length) {
    expected_crc=~running_crc;
-   if(have_crc&&expected_crc==saved_crc&&persist_mode_current()==saved_mode){phase=IDLE;next_scan=now+1000;return;}
+   uint8_t keys_now[16];ui_keys_code(keys_now);
+   if(have_crc&&expected_crc==saved_crc&&persist_mode_current()==saved_mode&&!memcmp(keys_now,saved_keys,16)){phase=IDLE;next_scan=now+1000;return;}
    target=active==0?1:0;sector=0;cursor=0;running_crc=~0u;
    save_hw_begin();direct=true;phase=ERASE;
   }return;
@@ -149,6 +166,8 @@ void persist_task(void) {
   h.header_crc=complete_crc(&h,32);memset(page,0xFF,sizeof(page));memcpy(page,&h,sizeof(h));
   uint32_t inv=~h.sequence,tag=SAVE_COMMIT;memcpy(page+248,&inv,4);memcpy(page+252,&tag,4);
   {uint8_t md=persist_mode_current();page[MODE_AT]=MODE_TAG;page[MODE_AT+1]=md;page[MODE_AT+2]=(uint8_t)~md;}
+  {uint8_t k[16],c=0xA5;ui_keys_code(k);page[KEYS_AT]=KEYS_TAG;
+   for(int i=0;i<16;i++){page[KEYS_AT+1+i]=k[i];c=(uint8_t)(c+k[i]);}page[KEYS_AT+17]=c;}
   save_hw_begin();direct=true;save_hw_program(target_base(),page);start_op();phase=COMMIT_WAIT;return;
  }
  case COMMIT_WAIT:
@@ -156,7 +175,7 @@ void persist_task(void) {
   close_direct();
   // Header read-back is small; payload was already verified page by page.
   if(memcmp(save_hw_read(target_base()),page,SAVE_PAGE_BYTES)!=0){fault();idle_after_abort();return;}
-  active=target;sequence++;saved_crc=expected_crc;have_crc=true;successes++;saved_mode=page[MODE_AT+1];
+  active=target;sequence++;saved_crc=expected_crc;have_crc=true;successes++;saved_mode=page[MODE_AT+1];memcpy(saved_keys,page+KEYS_AT+1,16);
   phase=IDLE;next_scan=now+1000;return;
  case ABORT_WAIT:
   if(save_hw_busy())return;

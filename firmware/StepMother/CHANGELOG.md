@@ -1,3 +1,23 @@
+# 1.5.1
+
+- **Yummy-only mode (pad 2 at power-up) no longer blinks the Wave/Bank LED.**
+  The slow blink tells the two levels apart when both instruments are on; with
+  Yummy alone there is nothing to tell apart, so the LED now shows the
+  waveform (lit for square) as on the Yummy level, and Play keeps its beat
+  pulse. Both-instrument mode is unchanged.
+- **Yummy: every pattern has its own scale and root.** Changing the scale or
+  root (hold pad 14 on the Note page) now changes only the selected pattern;
+  the others keep theirs, and chains play each pattern in its own key.
+  Copying a pattern copies its key. Saves from 1.5.0 load with every pattern
+  in the saved key. The keys are stored in spare save-header bytes older
+  firmware never reads: going back to 1.5.0 keeps every pattern, all in the
+  selected pattern's key.
+- **Yummy: knob recordings no longer spill into other patterns.** A pattern
+  without a recording of cutoff, resonance, env mod, decay, accent, delay or
+  distortion plays that knob where you last set it by hand, instead of where
+  another pattern's recording left it. Stopping returns recorded knobs to the
+  hand setting too.
+
 # 1.5.0
 
 - **Three instruments in one: choose at power-up.** Hold a pad while plugging

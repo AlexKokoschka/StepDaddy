@@ -30,6 +30,8 @@ extern "C" uint16_t ui_drive_store_code(void){return 32768;}
 extern "C" void ui_drive_store_apply(uint16_t code){(void)code;}
 extern "C" uint8_t bro_lead_get(void){return lead;}
 extern "C" uint8_t persist_mode_current(void){return 0;}
+extern "C" void ui_keys_code(uint8_t k[16]){memset(k,0,16);}
+extern "C" bool ui_keys_apply(const uint8_t k[16]){(void)k;return true;}
 extern "C" void bro_lead_set(uint8_t n){lead=n;}
 static void tick(unsigned n){while(n--){now++;persist_task();}}
 static void reboot(){now=0;playing=false;assert(sm_storage_init());persist_init();sm_storage_report_error();}

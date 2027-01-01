@@ -119,8 +119,25 @@ static bool        rec_armed;                      // Note double-tapped: record
 static uint32_t    note_tap_ms;
 static uint8_t     edit_slot;
 static bool        playing;
-static seq_scale_t scale = SCALE_MINOR;
+static seq_scale_t scale = SCALE_MINOR;           // the edited pattern's scale and root
 static int         root = 9;                       // A
+// 1.5.1: scale and root belong to each pattern. scale/root above always hold
+// the edited pattern's; key_sync() reloads them when the edited pattern changes.
+static seq_scale_t pat_scale[SEQ_PATTERNS];
+static uint8_t     pat_root[SEQ_PATTERNS];
+static int         key_slot = -1;
+static void key_sync(void) {
+  if (key_slot == edit_slot) return;
+  key_slot = edit_slot;
+  scale = pat_scale[edit_slot]; root = pat_root[edit_slot];
+  seq_key_shift = seq_key_shifts[edit_slot];
+}
+static void keys_fill(seq_scale_t sc, int r) {       // every pattern in one key
+  for (int i = 0; i < SEQ_PATTERNS; i++) {
+    pat_scale[i] = sc; pat_root[i] = (uint8_t)r; seq_key_shifts[i] = (int8_t)seq_shift_for_root(r);
+  }
+  key_slot = -1;
+}
 static uint8_t     midi_channel;                   // 0..15
 static uint8_t     clock_usb = 1;                  // follow USB MIDI clock (0.3.4: always)
 static uint8_t     midi_out = 0;                   // send sequencer and pad notes over MIDI (0.3.6: off by default)
@@ -232,7 +249,7 @@ static void select_notes(const uint8_t *notes, int n) {
 // Steps store pitch relative to the reference key and without the pattern's
 // transpose; these give / take the pitch you actually hear.
 static void set_step_pitch(seq_step_t *s, int pitch) {
-  s->pitch = (uint8_t)(pitch - seq_key_shift - pat()->transpose);
+  s->pitch = (uint8_t)(pitch - seq_key_shifts[edit_slot] - pat()->transpose);
 }
 
 static float clamp01(float v) { return v < 0 ? 0 : (v > 1 ? 1 : v); }
@@ -354,6 +371,11 @@ static uint32_t auto_tap_ms;
 static uint32_t auto_moved_ms[AUTO_PARAMS];        // last knob move of each
 static bool     auto_live[AUTO_PARAMS];            // knob took over until the pattern loops
 static int      auto_last_pat = -1, auto_last_step = -1;
+// 1.5.1: where each knob was last set by hand. A pattern without a recording
+// of a knob plays it from here, instead of from wherever the last recording
+// (in another pattern) left it; stopping returns there too.
+static float    auto_base[AUTO_PARAMS];
+static bool     auto_driven[AUTO_PARAMS];          // a recording set it, base still stands
 
 static int auto_index(int fp) {
   for (int i = 0; i < AUTO_PARAMS; i++) if (AUTO_FP[i] == fp) return i;
@@ -370,14 +392,30 @@ static bool auto_has(int slot, int a) {
 static void knob_set(int fp, float v) {
   fn_set(fp, v);
   int a = auto_index(fp);
-  if (a >= 0) { auto_live[a] = true; auto_moved_ms[a] = now_ms(); }
+  if (a >= 0) {
+    auto_live[a] = true; auto_moved_ms[a] = now_ms();
+    if (auto_armed != a) auto_base[a] = fn_get(fp);   // a hand setting (not a take)
+  }
   cc_out(fp_cc(fp), (int)(fn_get(fp) * 127.0f + 0.5f));
 }
 
+static void auto_back_to_base(int p) {              // p < 0: every knob a recording moved
+  for (int a = 0; a < AUTO_PARAMS; a++)
+    if (auto_driven[a] && (p < 0 || !auto_has(p, a))) {
+      if (fabsf(fn_get(AUTO_FP[a]) - auto_base[a]) > 0.0005f) fn_set(AUTO_FP[a], auto_base[a]);
+      auto_driven[a] = false;
+    }
+}
 static void auto_task(void) {
-  if (!playing || seq_playhead < 0) { auto_last_step = -1; auto_last_pat = -1; return; }
+  for (int a = 0; a < AUTO_PARAMS; a++)              // follow hand changes (knob, MIDI CC, loads)
+    if (!auto_driven[a] && auto_armed != a) auto_base[a] = fn_get(AUTO_FP[a]);
+  if (!playing || seq_playhead < 0) {
+    if (auto_last_pat >= 0) auto_back_to_base(-1);   // stopped: the sound as set by hand
+    auto_last_step = -1; auto_last_pat = -1; return;
+  }
   int p = seq_pattern_cur, st = seq_playhead;
   if (st >= SEQ_STEPS) return;
+  if (p != auto_last_pat) auto_back_to_base(p);      // a pattern without a take of a knob
   // pattern looped or changed: live takeovers end, recordings play again
   if (auto_last_pat >= 0 && (p != auto_last_pat || st < auto_last_step)) memset(auto_live, 0, sizeof(auto_live));
   auto_last_pat = p; auto_last_step = st;
@@ -396,6 +434,7 @@ static void auto_task(void) {
       if (v1 != AUTO_NONE) v += (v1 / 254.0f - v) * ph;
     }
     if (fabsf(fn_get(AUTO_FP[a]) - v) > 0.002f) fn_set(AUTO_FP[a], v);
+    auto_driven[a] = true;
   }
 }
 
@@ -572,12 +611,12 @@ bool ui_yummy_audio_muted(void) { return audio_muted; }
 // through scales and back restores it exactly. Editing a note (or a reboot)
 // makes the current notes the new original. Chromatic leaves notes as they are.
 static uint8_t     orig_notes[SEQ_PATTERNS][SEQ_STEPS][4];   // stored pitch + chord
-static seq_scale_t orig_scale;
-static bool        orig_valid;
-static uint32_t    orig_check;                     // notes as last written by a change
-YUMMY_COLD static uint32_t notes_check(void) {
+static seq_scale_t orig_scale[SEQ_PATTERNS];
+static bool        orig_valid[SEQ_PATTERNS];
+static uint32_t    orig_check[SEQ_PATTERNS];       // notes as last written by a change
+YUMMY_COLD static uint32_t notes_check(int i) {
   uint32_t h = 2166136261u;                        // FNV-1a over everything that counts as an edit
-  for (int i = 0; i < SEQ_PATTERNS; i++) for (int st = 0; st < SEQ_STEPS; st++) {
+  for (int st = 0; st < SEQ_STEPS; st++) {
     const seq_step_t *x = &seq_patterns[i].steps[st];
     uint8_t b[5] = {x->pitch, x->chord[0], x->chord[1], x->chord[2], x->on};
     for (int k = 0; k < 5; k++) { h ^= b[k]; h *= 16777619u; }
@@ -603,17 +642,20 @@ YUMMY_COLD static int remap_pitch(int pitch, seq_scale_t from, seq_scale_t to) {
   int out = root + oct * 12 + b[e];
   return out < 0 ? 0 : out > 127 ? 127 : out;
 }
+// 1.5.1: only the edited pattern changes scale; the others keep theirs.
 YUMMY_COLD static void set_scale(seq_scale_t to) {
+  key_sync();
   if (to == scale) return;
-  if (!orig_valid || notes_check() != orig_check) {   // edited since: this is the new original
-    for (int i = 0; i < SEQ_PATTERNS; i++) for (int st = 0; st < SEQ_STEPS; st++) {
+  int i = edit_slot;
+  if (!orig_valid[i] || notes_check(i) != orig_check[i]) {   // edited since: this is the new original
+    for (int st = 0; st < SEQ_STEPS; st++) {
       const seq_step_t *x = &seq_patterns[i].steps[st];
       uint8_t *o = orig_notes[i][st];
       o[0] = x->pitch; o[1] = x->chord[0]; o[2] = x->chord[1]; o[3] = x->chord[2];
     }
-    orig_scale = scale; orig_valid = true;
+    orig_scale[i] = scale; orig_valid[i] = true;
   }
-  for (int i = 0; i < SEQ_PATTERNS; i++) {
+  {
     seq_pattern_t *pt = &seq_patterns[i];
     for (int st = 0; st < SEQ_STEPS; st++) {
       seq_step_t *x = &pt->steps[st];
@@ -621,11 +663,11 @@ YUMMY_COLD static void set_scale(seq_scale_t to) {
       if (!x->on) continue;                           // rests keep their (unused) pitch
       seq_step_t from = *x;
       from.pitch = o[0]; from.chord[0] = o[1]; from.chord[1] = o[2]; from.chord[2] = o[3];
-      if (to == orig_scale) { *x = from; continue; }   // back where it was written: exact
+      if (to == orig_scale[i]) { *x = from; continue; }   // back where it was written: exact
       uint8_t notes[SEQ_MAX_NOTES], out[SEQ_MAX_NOTES];
       int n = seq_step_get(pt, &from, notes), m = 0;
       for (int k = 0; k < n; k++) {
-        uint8_t q = (uint8_t)remap_pitch(notes[k], orig_scale, to);
+        uint8_t q = (uint8_t)remap_pitch(notes[k], orig_scale[i], to);
         bool dup = false;
         for (int j = 0; j < m; j++) if (out[j] == q) dup = true;
         if (!dup) out[m++] = q;
@@ -633,8 +675,8 @@ YUMMY_COLD static void set_scale(seq_scale_t to) {
       seq_step_set(pt, x, out, m);
     }
   }
-  scale = to;
-  orig_check = notes_check();
+  scale = to; pat_scale[i] = to;
+  orig_check[i] = notes_check(i);
 }
 
 static bool pad_note_held(int note, int except) {
@@ -845,6 +887,8 @@ static void copy_pattern(int src, int dest) {
   if (dest < 0 || dest >= SEQ_PATTERNS || src < 0 || src >= SEQ_PATTERNS || dest == src) return;
   seq_patterns[dest] = seq_patterns[src];
   memcpy(autom[dest], autom[src], sizeof(autom[dest]));
+  pat_scale[dest] = pat_scale[src]; pat_root[dest] = pat_root[src];   // 1.5.1: and its key
+  seq_key_shifts[dest] = seq_key_shifts[src]; orig_valid[dest] = false; key_slot = -1;
   copy_flash_pad = dest;
   copy_flash_until = now_ms() + 400;
   // The copy becomes the pattern you edit and play (switches at the end of
@@ -1222,6 +1266,22 @@ static void handle_keys(void) {
 // (resonance) > cutoff. A tap on Wave toggles saw / square.
 // ---------------------------------------------------------------------------
 
+// The edited pattern's root (1.5.1: the other patterns keep theirs).
+static void set_root(int r) {
+  key_sync();
+  if (r != root) {
+    // Changing the key moves the edited pattern (and the selected note) with
+    // it, the shorter way round; changing back restores it exactly. 1.5.1:
+    // the other patterns keep their own keys.
+    int old_shift = seq_key_shift;
+    root = r;
+    seq_key_shift = (int8_t)seq_shift_for_root(root);
+    pat_root[edit_slot] = (uint8_t)root; seq_key_shifts[edit_slot] = seq_key_shift;
+    selected_pitch += seq_key_shift - old_shift;
+    for (int i = 0; i < sel_n; i++) sel_notes[i] = (uint8_t)(sel_notes[i] + seq_key_shift - old_shift);
+  }
+}
+
 static void handle_knob(void) {
 
   int knob = panel_knob();
@@ -1259,15 +1319,7 @@ static void handle_knob(void) {
     int r = knob * 12 / 4096;
     if (r > 11) r = 11;
     root_shown_until = now_ms() + 1000;
-    if (r != root) {
-      // Changing the key moves every pattern (and the selected note) with it,
-      // the shorter way round; changing back restores the patterns exactly.
-      int old_shift = seq_key_shift;
-      root = r;
-      seq_key_shift = (int8_t)seq_shift_for_root(root);
-      selected_pitch += seq_key_shift - old_shift;
-      for (int i = 0; i < sel_n; i++) sel_notes[i] = (uint8_t)(sel_notes[i] + seq_key_shift - old_shift);
-    }
+    set_root(r);
     return;
   }
 
@@ -1419,6 +1471,7 @@ static void root_letter(uint8_t *pads, int note) {
 }
 
 static void update_leds(void) {
+  key_sync();
   uint32_t now = now_ms();
   uint32_t keys = merged_yummy_keys();
   bool blink = (now / 250) % 2;
@@ -1535,6 +1588,7 @@ void ui_init(void) {
   memset(autom,AUTO_NONE,sizeof(autom));
   clock_usb=1; midi_channel=1; // host clock; synth on MIDI channel 2
   seq_key_shift=(int8_t)seq_shift_for_root(root);
+  keys_fill(scale,root);
   seq_pattern_next=edit_slot;
 }
 void ui_set_active(bool active) {
@@ -1570,8 +1624,9 @@ void ui_task_1ms(void) {
   // a key is held (so an edit never jumps to another pattern half way).
   if (playing && ui_chain_len && seq_pattern_cur != edit_slot && !merged_yummy_keys() && held_step < 0)
     edit_slot = seq_pattern_cur;
+  key_sync();
   ui_midi_flush();
-  if (panel_active) { handle_keys(); if(merged_panel_ready()) handle_knob(); }
+  if (panel_active) { handle_keys(); key_sync(); if(merged_panel_ready()) handle_knob(); }
   auto_task();
   record_ties();
   if (params_dirty) { audio_set_params(&params); params_dirty = false; }
@@ -1610,6 +1665,7 @@ STORE_COLD void ui_store_read(uint32_t offset,void *out,uint32_t len){
  saved_params.delay_time=params.delay_time;
  saved_params.delay_amount=params.delay_amount;
  float bpm=clock_usb?stored_bpm:seq_bpm;
+ key_sync();
  uint8_t r=(uint8_t)root,sc=(uint8_t)scale,ch=midi_channel,slot=edit_slot,cl=(uint8_t)ui_chain_len;
  // Bit 1 is "MIDI out off" from 0.3.2 (it was "on"): older saves, written
  // with it clear, load with MIDI out on, the new default.
@@ -1660,7 +1716,7 @@ STORE_COLD bool ui_store_apply(const void *src,uint32_t len){
  params.delay_time=d->params.delay_time;
  params.delay_amount=d->params.delay_amount;
  params.dist_drive=0.5f;params_dirty=true;seq_bpm=stored_bpm=d->bpm;
- root=d->root;scale=(seq_scale_t)d->scale;midi_channel=d->midi_channel;orig_valid=false;
+ root=d->root;scale=(seq_scale_t)d->scale;midi_channel=d->midi_channel;memset(orig_valid,0,sizeof(orig_valid));
  // Saves from before 0.3.6 (bit 0 set) take the new default: MIDI out off.
  clock_usb=1;midi_out=(d->clock_usb&1)?0:!((d->clock_usb>>1)&1);metro=0;
  midi_lead=(d->clock_usb>>3)&15;
@@ -1668,6 +1724,21 @@ STORE_COLD bool ui_store_apply(const void *src,uint32_t len){
  edit_slot=d->pattern;
  memcpy(seq_patterns,d->patterns,sizeof(seq_patterns));memcpy(autom,d->autom,sizeof(autom));
  set_chain(d->chain,d->chain_len);seq_key_shift=(int8_t)seq_shift_for_root(root);seq_pattern_next=edit_slot;
+ keys_fill(scale,root);        // until the save header says otherwise (ui_keys_apply)
+ return true;
+}
+// 1.5.1: per-pattern keys ride in spare save-header bytes (see persist.c):
+// one byte per pattern, scale << 4 | root.
+void ui_keys_code(uint8_t k[SEQ_PATTERNS]){
+ for(int i=0;i<SEQ_PATTERNS;i++)k[i]=(uint8_t)((pat_scale[i]<<4)|(pat_root[i]&15));
+}
+bool ui_keys_apply(const uint8_t k[SEQ_PATTERNS]){
+ for(int i=0;i<SEQ_PATTERNS;i++)if((k[i]>>4)>=SCALE_COUNT||(k[i]&15)>11)return false;
+ for(int i=0;i<SEQ_PATTERNS;i++){
+  pat_scale[i]=(seq_scale_t)(k[i]>>4);pat_root[i]=k[i]&15;
+  seq_key_shifts[i]=(int8_t)seq_shift_for_root(pat_root[i]);
+ }
+ key_slot=-1;key_sync();memset(orig_valid,0,sizeof(orig_valid));
  return true;
 }
 bool ui_save_ready(void){return !playing&&!ext_running&&n_held==0&&!held_sounding;}

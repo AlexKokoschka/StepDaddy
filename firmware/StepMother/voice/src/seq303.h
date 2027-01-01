@@ -66,7 +66,9 @@ extern volatile uint32_t seq_step_count;     // steps started since playback sta
 // sets seq_key_shift (-6..+5 semitones, the shorter way round), so every
 // pattern follows the key and changing back restores it exactly.
 #define SEQ_REF_ROOT   9       // A
-extern volatile int8_t   seq_key_shift;      // set by core 0
+extern volatile int8_t   seq_key_shift;      // set by core 0 (the edited pattern's)
+// 1.5.1: every pattern has its own key; playback uses the pattern's shift.
+extern volatile int8_t   seq_key_shifts[SEQ_PATTERNS];
 int  seq_shift_for_root(int root);
 
 // While a live note is held (pads or MIDI), the sequencer keeps time but

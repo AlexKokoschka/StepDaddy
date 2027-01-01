@@ -140,8 +140,10 @@ void merged_task_1ms(void) {
     }
   }
   ui_task_1ms(); // audio automation and Yummy transport continue when hidden
-  if(yummy_visible && !wait_release) {
-    // One slow Wave/Bank blink distinguishes the synth editing level.
+  if(yummy_visible && !wait_release && mode==MERGED_MODE_BOTH) {
+    // One slow Wave/Bank blink distinguishes the synth editing level. 1.5.1:
+    // only with both instruments on; Yummy-only has nothing to tell apart, so
+    // Wave shows the waveform as Yummy itself draws it.
     leds_set(LED_WAVE,(merged_millis()/500)%2?220:0);
   }
   persist_task();

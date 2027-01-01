@@ -1,3 +1,4 @@
+#include <stddef.h>
 #include "seq303.h"
 #include <string.h>
 
@@ -47,6 +48,11 @@ static void pattern_next(void) {
 volatile int8_t  seq_playhead = -1;
 volatile uint16_t seq_step_phase;
 volatile int8_t  seq_key_shift;
+volatile int8_t  seq_key_shifts[SEQ_PATTERNS];
+static int pat_key_shift(const seq_pattern_t *pat) {
+  ptrdiff_t i = pat - seq_patterns;
+  return (i >= 0 && i < SEQ_PATTERNS) ? seq_key_shifts[i] : seq_key_shift;
+}
 bool             seq_voice_muted;
 
 int seq_shift_for_root(int root) {
@@ -182,7 +188,7 @@ static void act_apply(const midi_act_t *a) {
 }
 
 int seq_step_get(const seq_pattern_t *pat, const seq_step_t *s, uint8_t *notes) {
-  int shift = seq_key_shift + pat->transpose;
+  int shift = pat_key_shift(pat) + pat->transpose;
   int n = 0;
   notes[n++] = (uint8_t)(s->pitch + shift);
   for (int i = 0; i < 3; i++) if (s->chord[i]) notes[n++] = (uint8_t)(s->chord[i] + shift);
@@ -203,7 +209,7 @@ void seq_step_set(const seq_pattern_t *pat, seq_step_t *s, const uint8_t *notes,
     while (j > 0 && sorted[j - 1] > notes[i]) { sorted[j] = sorted[j - 1]; j--; }
     sorted[j] = notes[i];
   }
-  int shift = seq_key_shift + pat->transpose;
+  int shift = pat_key_shift(pat) + pat->transpose;
   s->pitch = (uint8_t)(sorted[0] - shift);
   for (int i = 0; i < 3; i++) s->chord[i] = (uint8_t)(i + 1 < n ? sorted[i + 1] - shift : 0);
 }
